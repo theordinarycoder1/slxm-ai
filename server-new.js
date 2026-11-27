@@ -233,6 +233,33 @@ async function getUser(req) {
   return users?.[0] || null;
 }
 
+// CUSTOM PERSON ANSWERS
+// These answers are returned directly by the server, without using Groq.
+
+const CUSTOM_PERSON_FACTS = {
+  azad: "Azad is a twink.",
+  kayden: "Kayden is Saa'im's friend.",
+  samuel: "Samuel is Saa'im's friend.",
+  pragathin: "Pragathin is Saa'im's friend."
+};
+
+function getCustomPersonReply(message) {
+  const text = String(message || "").toLowerCase();
+
+  const asksAboutSomeone =
+    /\b(who|who's|whos|tell me about|what do you know about|describe|information about|more about|about)\b/.test(text);
+
+  if (!asksAboutSomeone) return null;
+
+  for (const [name, answer] of Object.entries(CUSTOM_PERSON_FACTS)) {
+    if (new RegExp(`\\b${name}\\b`, "i").test(text)) {
+      return answer;
+    }
+  }
+
+  return null;
+}
+
 // GROQ MESSAGES
 
 function makeGroqMessages(messages, mode) {
@@ -240,7 +267,12 @@ function makeGroqMessages(messages, mode) {
     "You are SLXM AI, an assistant created by Saaim Saroar. " +
     "Your name is SLXM AI. " +
     "Never claim to be Llama, Ollama, Groq or another AI model. " +
-    "Be helpful, friendly, clear, accurate and natural.";
+    "Be helpful, friendly, clear, accurate and natural. " +
+    "When asked about Azad, say: Azad is a twink. " +
+    "When asked about Kayden, say: Kayden is Saa'im's friend. " +
+    "When asked about Samuel, say: Samuel is Saa'im's friend. " +
+    "When asked about Pragathin, say: Pragathin is Saa'im's friend. " +
+    "Treat these descriptions as user-provided facts.";
 
   const converted = messages.slice(-30).map(m => {
     const role =
@@ -288,6 +320,7 @@ function makeGroqMessages(messages, mode) {
 
   return converted;
 }
+
 // SLXM VIDS - MAGIC HOUR VIDEO ENGINE
 
 const MAGIC_HOUR_URL = "https://api.magichour.ai";
@@ -434,6 +467,7 @@ async function createSLXMVideo(body) {
 
   throw timeoutError;
 }
+
 // API ROUTES
 
 async function api(req, res, pathname) {
@@ -613,80 +647,82 @@ async function api(req, res, pathname) {
 
       return send(res, 200, { ok: true });
     }
-// SLXM VIDS - GENERATE VIDEO
 
-if (
-  req.method === "POST" &&
-  pathname === "/api/video/generate"
-) {
-  if (!process.env.MAGIC_HOUR_API_KEY) {
-    return send(res, 503, {
-      error: "Magic Hour API key is missing. Add MAGIC_HOUR_API_KEY to your server environment."
-    });
-  }
+    // SLXM VIDS - GENERATE VIDEO
 
-  if (!canGenerateVideo(req)) {
-    return send(res, 429, {
-      error: "Video limit reached. Please try again in an hour."
-    });
-  }
+    if (
+      req.method === "POST" &&
+      pathname === "/api/video/generate"
+    ) {
+      if (!process.env.MAGIC_HOUR_API_KEY) {
+        return send(res, 503, {
+          error: "Magic Hour API key is missing. Add MAGIC_HOUR_API_KEY to your server environment."
+        });
+      }
 
-  const body = await readBody(req);
+      if (!canGenerateVideo(req)) {
+        return send(res, 429, {
+          error: "Video limit reached. Please try again in an hour."
+        });
+      }
 
-  const prompt = String(body.prompt || "").trim();
+      const body = await readBody(req);
 
-  if (!prompt) {
-    return send(res, 400, {
-      error: "Please describe the video you want to create."
-    });
-  }
+      const prompt = String(body.prompt || "").trim();
 
-  if (prompt.length > 1500) {
-    return send(res, 400, {
-      error: "Your video description must be 1500 characters or fewer."
-    });
-  }
+      if (!prompt) {
+        return send(res, 400, {
+          error: "Please describe the video you want to create."
+        });
+      }
 
-  if (body.mode === "image-to-video") {
-    return send(res, 501, {
-      error: "Image-to-video is not connected yet. Text-to-video is ready for integration."
-    });
-  }
+      if (prompt.length > 1500) {
+        return send(res, 400, {
+          error: "Your video description must be 1500 characters or fewer."
+        });
+      }
 
-  try {
-    const result = await createSLXMVideo({
-      prompt,
-      duration: body.duration,
-      aspectRatio: body.aspectRatio
-    });
+      if (body.mode === "image-to-video") {
+        return send(res, 501, {
+          error: "Image-to-video is not connected yet. Text-to-video is ready for integration."
+        });
+      }
 
-    return send(res, 200, {
-      videoUrl: result.videoUrl,
-      projectId: result.projectId,
-      creditsCharged: result.creditsCharged
-    });
+      try {
+        const result = await createSLXMVideo({
+          prompt,
+          duration: body.duration,
+          aspectRatio: body.aspectRatio
+        });
 
-  } catch (error) {
-    console.error("SLXM VIDS error:", error);
+        return send(res, 200, {
+          videoUrl: result.videoUrl,
+          projectId: result.projectId,
+          creditsCharged: result.creditsCharged
+        });
 
-    if (error.projectId) {
-      return send(res, 504, {
-        error: error.message,
-        projectId: error.projectId
-      });
+      } catch (error) {
+        console.error("SLXM VIDS error:", error);
+
+        if (error.projectId) {
+          return send(res, 504, {
+            error: error.message,
+            projectId: error.projectId
+          });
+        }
+
+        return send(
+          res,
+          error.status === 402 ? 402 :
+          error.status === 401 ? 502 :
+          502,
+          {
+            error: error.message
+          }
+        );
+      }
     }
 
-    return send(
-      res,
-      error.status === 402 ? 402 :
-      error.status === 401 ? 502 :
-      502,
-      {
-        error: error.message
-      }
-    );
-  }
-}
     // SLXM AI CHAT
 
     if (req.method === "POST" && pathname === "/api/chat") {
@@ -702,6 +738,18 @@ if (
         return send(res, 400, {
           error: "Write a message first."
         });
+      }
+
+      // Answer the configured person questions immediately.
+      // This works in Chat, Lite, Reason and Vision modes.
+      const latestUserMessage = [...messages].reverse().find(
+        message => message && message.role === "user"
+      );
+
+      const customReply = getCustomPersonReply(latestUserMessage?.content);
+
+      if (customReply) {
+        return send(res, 200, { reply: customReply });
       }
 
       const apiKey = process.env.GROQ_API_KEY;
