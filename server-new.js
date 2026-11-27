@@ -9,9 +9,9 @@ const HOST = process.env.HOST || "0.0.0.0";
 const ROOT = __dirname;
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY || "";
+const MAGIC_HOUR_URL = "https://api.magichour.ai";
 
 const MODELS = {
   chat: "openai/gpt-oss-120b",
@@ -20,7 +20,55 @@ const MODELS = {
   vision: "meta-llama/llama-4-scout-17b-16e-instruct"
 };
 
-// SUPABASE CONNECTION
+// ======================================================
+// CUSTOM PERSON ANSWERS
+// ======================================================
+
+const CUSTOM_PERSON_FACTS = {
+  azad: "Azad is a twink.",
+
+  kayden: "Kayden is Saaim's friend.",
+  samuel: "Samuel is Saaim's friend.",
+  pragathin: "Pragathin is Saaim's friend.",
+
+  ollie: "Ollie is Saaim's friend.",
+  farian: "Farian is Saaim's friend.",
+  finley: "Finley is Saaim's friend.",
+  junior: "Junior is Saaim's friend.",
+  valentino: "Valentino is Saaim's friend.",
+  adam: "Adam is Saaim's friend.",
+  alaz: "Alaz is Saaim's friend.",
+  maksim: "Maksim is Saaim's friend.",
+  kedrick: "Kedrick is Saaim's friend.",
+  jethro: "Jethro is Saaim's friend.",
+  joseph: "Joseph is Saaim's friend.",
+  banarby: "Banarby is Saaim's friend.",
+  jack: "Jack is Saaim's friend.",
+  alfie: "Alfie is Saaim's friend."
+};
+
+function getCustomPersonReply(message) {
+  const text = String(message || "").trim().toLowerCase();
+
+  const asksAboutPerson =
+    /\b(who\s+(?:is|are|was|were)|who'?s|tell\s+me\s+about|what\s+do\s+you\s+know\s+about|describe|information\s+about|more\s+about|about)\b/i.test(text);
+
+  if (!asksAboutPerson) return null;
+
+  for (const [name, answer] of Object.entries(CUSTOM_PERSON_FACTS)) {
+    const pattern = new RegExp(`\\b${name}\\b`, "i");
+
+    if (pattern.test(text)) {
+      return answer;
+    }
+  }
+
+  return null;
+}
+
+// ======================================================
+// SUPABASE
+// ======================================================
 
 async function supabase(table, options = {}) {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
@@ -32,21 +80,21 @@ async function supabase(table, options = {}) {
     {
       ...options,
       headers: {
-        "apikey": SUPABASE_KEY,
+        apikey: SUPABASE_KEY,
         "Content-Type": "application/json",
         ...options.headers
       }
     }
   );
 
-  const text = await response.text();
+  const responseText = await response.text();
 
   let data = null;
 
   try {
-    data = text ? JSON.parse(text) : null;
+    data = responseText ? JSON.parse(responseText) : null;
   } catch {
-    data = text;
+    data = responseText;
   }
 
   if (!response.ok) {
@@ -62,9 +110,13 @@ async function supabase(table, options = {}) {
   return data;
 }
 
-// RESPONSE
+// ======================================================
+// RESPONSE HELPERS
+// ======================================================
 
 function send(res, status, data, headers = {}) {
+  if (res.writableEnded) return;
+
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     ...headers
@@ -73,22 +125,26 @@ function send(res, status, data, headers = {}) {
   res.end(JSON.stringify(data));
 }
 
-// REQUEST BODY
-
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let body = "";
+    let finished = false;
 
     req.on("data", chunk => {
-      body += chunk;
+      if (finished) return;
 
-      if (body.length > 12 * 1024 * 1024) {
+      body += chunk.toString();
+
+      if (Buffer.byteLength(body) > 12 * 1024 * 1024) {
+        finished = true;
         reject(new Error("Request too large"));
         req.destroy();
       }
     });
 
     req.on("end", () => {
+      if (finished) return;
+
       try {
         resolve(body ? JSON.parse(body) : {});
       } catch {
@@ -96,21 +152,29 @@ function readBody(req) {
       }
     });
 
-    req.on("error", reject);
+    req.on("error", error => {
+      if (!finished) reject(error);
+    });
   });
 }
 
-// COOKIES
+// ======================================================
+// COOKIES AND SESSIONS
+// ======================================================
 
 function getCookies(req) {
   const result = {};
 
   (req.headers.cookie || "").split(";").forEach(part => {
-    const i = part.indexOf("=");
+    const index = part.indexOf("=");
 
-    if (i > -1) {
-      result[part.slice(0, i).trim()] =
-        decodeURIComponent(part.slice(i + 1).trim());
+    if (index > -1) {
+      try {
+        result[part.slice(0, index).trim()] =
+          decodeURIComponent(part.slice(index + 1).trim());
+      } catch {
+        // Ignore malformed cookies.
+      }
     }
   });
 
@@ -138,15 +202,17 @@ function hashToken(token) {
     .digest("hex");
 }
 
-// PASSWORDS
+// ======================================================
+// PASSWORD SECURITY
+// ======================================================
 
 function hashPassword(
   password,
   salt = crypto.randomBytes(16).toString("hex")
 ) {
   return new Promise((resolve, reject) => {
-    crypto.scrypt(password, salt, 64, (err, key) => {
-      if (err) return reject(err);
+    crypto.scrypt(password, salt, 64, (error, key) => {
+      if (error) return reject(error);
 
       resolve({
         salt,
@@ -177,7 +243,9 @@ function publicUser(user) {
   };
 }
 
+// ======================================================
 // LOGIN SESSIONS
+// ======================================================
 
 async function makeSession(user, res) {
   const token = crypto.randomBytes(32).toString("hex");
@@ -190,7 +258,7 @@ async function makeSession(user, res) {
   await supabase("slxm_sessions", {
     method: "POST",
     headers: {
-      "Prefer": "return=minimal"
+      Prefer: "return=minimal"
     },
     body: JSON.stringify({
       token_hash: tokenHash,
@@ -233,54 +301,36 @@ async function getUser(req) {
   return users?.[0] || null;
 }
 
-// CUSTOM PERSON ANSWERS
-// These answers are returned directly by the server, without using Groq.
-
-const CUSTOM_PERSON_FACTS = {
-  azad: "Azad is a twink.",
-  kayden: "Kayden is Saa'im's friend.",
-  samuel: "Samuel is Saa'im's friend.",
-  pragathin: "Pragathin is Saa'im's friend."
-};
-
-function getCustomPersonReply(message) {
-  const text = String(message || "").toLowerCase();
-
-  const asksAboutSomeone =
-    /\b(who|who's|whos|tell me about|what do you know about|describe|information about|more about|about)\b/.test(text);
-
-  if (!asksAboutSomeone) return null;
-
-  for (const [name, answer] of Object.entries(CUSTOM_PERSON_FACTS)) {
-    if (new RegExp(`\\b${name}\\b`, "i").test(text)) {
-      return answer;
-    }
-  }
-
-  return null;
-}
-
-// GROQ MESSAGES
+// ======================================================
+// GROQ AI MESSAGES
+// ======================================================
 
 function makeGroqMessages(messages, mode) {
-  const systemPrompt =
+  const customFacts = Object.values(CUSTOM_PERSON_FACTS).join(" ");
+
+  let systemPrompt =
     "You are SLXM AI, an assistant created by Saaim Saroar. " +
     "Your name is SLXM AI. " +
     "Never claim to be Llama, Ollama, Groq or another AI model. " +
     "Be helpful, friendly, clear, accurate and natural. " +
-    "When asked about Azad, say: Azad is a twink. " +
-    "When asked about Kayden, say: Kayden is Saa'im's friend. " +
-    "When asked about Samuel, say: Samuel is Saa'im's friend. " +
-    "When asked about Pragathin, say: Pragathin is Saa'im's friend. " +
-    "Treat these descriptions as user-provided facts.";
+    "When asked about the following people, use these user-provided descriptions: " +
+    customFacts + " " +
+    "The correct spelling of the creator's name is Saaim.";
 
-  const converted = messages.slice(-30).map(m => {
+  if (mode === "reason") {
+    systemPrompt +=
+      " Think carefully before answering. " +
+      "Give clear, well-structured answers. " +
+      "Do not reveal private chain-of-thought.";
+  }
+
+  const converted = messages.slice(-30).map(message => {
     const role =
-      m.role === "assistant" ? "assistant" : "user";
+      message.role === "assistant" ? "assistant" : "user";
 
-    const content = String(m.content || "");
+    const content = String(message.content || "");
 
-    if (m.image && role === "user") {
+    if (message.image && role === "user") {
       return {
         role,
         content: [
@@ -291,7 +341,7 @@ function makeGroqMessages(messages, mode) {
           {
             type: "image_url",
             image_url: {
-              url: String(m.image)
+              url: String(message.image)
             }
           }
         ]
@@ -304,26 +354,17 @@ function makeGroqMessages(messages, mode) {
     };
   });
 
-  let finalSystemPrompt = systemPrompt;
-
-  if (mode === "reason") {
-    finalSystemPrompt +=
-      " Think carefully before answering. " +
-      "Give clear, well-structured answers. " +
-      "Do not reveal private chain-of-thought.";
-  }
-
   converted.unshift({
     role: "system",
-    content: finalSystemPrompt
+    content: systemPrompt
   });
 
   return converted;
 }
 
-// SLXM VIDS - MAGIC HOUR VIDEO ENGINE
-
-const MAGIC_HOUR_URL = "https://api.magichour.ai";
+// ======================================================
+// SLXM VIDS - MAGIC HOUR
+// ======================================================
 
 const videoRequestTimes = new Map();
 
@@ -346,20 +387,25 @@ function canGenerateVideo(req) {
 
   recent.push(now);
   videoRequestTimes.set(ip, recent);
+
   return true;
 }
 
 async function magicHourRequest(endpoint, options = {}) {
   const apiKey = process.env.MAGIC_HOUR_API_KEY;
 
+  if (!apiKey) {
+    throw new Error("Magic Hour API key is missing.");
+  }
+
   const response = await fetch(
     `${MAGIC_HOUR_URL}${endpoint}`,
     {
       ...options,
       headers: {
-        "Authorization": `Bearer ${apiKey}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "Accept": "application/json",
+        Accept: "application/json",
         ...options.headers
       }
     }
@@ -392,7 +438,6 @@ async function createSLXMVideo(body) {
     ? body.aspectRatio
     : "16:9";
 
-  // Use the free-tier LTX model at 480p.
   const created = await magicHourRequest("/v1/text-to-video", {
     method: "POST",
     body: JSON.stringify({
@@ -401,7 +446,7 @@ async function createSLXMVideo(body) {
       model: "ltx-2.5",
       resolution: "480p",
       audio: true,
-      name: "SLXM VIDS - VERSION X",
+      name: "SLXM VIDS",
       style: {
         prompt: String(body.prompt).trim()
       }
@@ -419,8 +464,7 @@ async function createSLXMVideo(body) {
     created.credits_charged
   );
 
-  // Check the project until the video is ready.
-  // Maximum wait: approximately five minutes.
+  // Check for completion for up to approximately five minutes.
   for (let attempt = 0; attempt < 60; attempt++) {
     await wait(5000);
 
@@ -433,7 +477,7 @@ async function createSLXMVideo(body) {
 
       if (!videoUrl) {
         throw new Error(
-          "The video finished, but Magic Hour did not return a download URL."
+          "The video finished, but no download URL was returned."
         );
       }
 
@@ -468,7 +512,9 @@ async function createSLXMVideo(body) {
   throw timeoutError;
 }
 
+// ======================================================
 // API ROUTES
+// ======================================================
 
 async function api(req, res, pathname) {
   try {
@@ -515,7 +561,7 @@ async function api(req, res, pathname) {
       const created = await supabase("slxm_users", {
         method: "POST",
         headers: {
-          "Prefer": "return=representation"
+          Prefer: "return=representation"
         },
         body: JSON.stringify({
           username,
@@ -636,7 +682,7 @@ async function api(req, res, pathname) {
       await supabase("slxm_chats?on_conflict=user_id", {
         method: "POST",
         headers: {
-          "Prefer": "resolution=merge-duplicates,return=minimal"
+          Prefer: "resolution=merge-duplicates,return=minimal"
         },
         body: JSON.stringify({
           user_id: user.id,
@@ -648,7 +694,9 @@ async function api(req, res, pathname) {
       return send(res, 200, { ok: true });
     }
 
+    // ==================================================
     // SLXM VIDS - GENERATE VIDEO
+    // ==================================================
 
     if (
       req.method === "POST" &&
@@ -660,14 +708,7 @@ async function api(req, res, pathname) {
         });
       }
 
-      if (!canGenerateVideo(req)) {
-        return send(res, 429, {
-          error: "Video limit reached. Please try again in an hour."
-        });
-      }
-
       const body = await readBody(req);
-
       const prompt = String(body.prompt || "").trim();
 
       if (!prompt) {
@@ -684,7 +725,13 @@ async function api(req, res, pathname) {
 
       if (body.mode === "image-to-video") {
         return send(res, 501, {
-          error: "Image-to-video is not connected yet. Text-to-video is ready for integration."
+          error: "Image-to-video is not connected yet. Text-to-video is available."
+        });
+      }
+
+      if (!canGenerateVideo(req)) {
+        return send(res, 429, {
+          error: "Video limit reached. Please try again in an hour."
         });
       }
 
@@ -713,17 +760,15 @@ async function api(req, res, pathname) {
 
         return send(
           res,
-          error.status === 402 ? 402 :
-          error.status === 401 ? 502 :
-          502,
-          {
-            error: error.message
-          }
+          error.status === 402 ? 402 : 502,
+          { error: error.message }
         );
       }
     }
 
+    // ==================================================
     // SLXM AI CHAT
+    // ==================================================
 
     if (req.method === "POST" && pathname === "/api/chat") {
       const body = await readBody(req);
@@ -740,16 +785,21 @@ async function api(req, res, pathname) {
         });
       }
 
-      // Answer the configured person questions immediately.
-      // This works in Chat, Lite, Reason and Vision modes.
-      const latestUserMessage = [...messages].reverse().find(
-        message => message && message.role === "user"
+      // Fixed person answers are returned immediately.
+      // These do not use Groq API credits.
+
+      const latestUserMessage = [...messages]
+        .reverse()
+        .find(message => message && message.role === "user");
+
+      const customReply = getCustomPersonReply(
+        latestUserMessage?.content
       );
 
-      const customReply = getCustomPersonReply(latestUserMessage?.content);
-
       if (customReply) {
-        return send(res, 200, { reply: customReply });
+        return send(res, 200, {
+          reply: customReply
+        });
       }
 
       const apiKey = process.env.GROQ_API_KEY;
@@ -764,10 +814,19 @@ async function api(req, res, pathname) {
 
       if (
         mode === "vision" &&
-        !messages.some(m => m.image)
+        !messages.some(message => message.image)
       ) {
         return send(res, 400, {
           error: "Attach an image to use Vision mode."
+        });
+      }
+
+      if (
+        messages.some(message => message.image) &&
+        mode !== "vision"
+      ) {
+        return send(res, 400, {
+          error: "Please select Vision mode to ask about an image."
         });
       }
 
@@ -777,7 +836,7 @@ async function api(req, res, pathname) {
         response = await fetch(GROQ_URL, {
           method: "POST",
           headers: {
-            "Authorization": `Bearer ${apiKey}`,
+            Authorization: `Bearer ${apiKey}`,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
@@ -788,6 +847,7 @@ async function api(req, res, pathname) {
               mode === "reason" ? 1800 : 1200
           })
         });
+
       } catch (error) {
         console.error("Groq connection error:", error);
 
@@ -827,13 +887,17 @@ async function api(req, res, pathname) {
   } catch (error) {
     console.error("API error:", error);
 
-    return send(res, 500, {
-      error: "Server error. Check the CMD logs."
-    });
+    if (!res.writableEnded) {
+      return send(res, 500, {
+        error: "Server error. Check the server logs."
+      });
+    }
   }
 }
 
+// ======================================================
 // WEBSITE FILES
+// ======================================================
 
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
@@ -847,7 +911,9 @@ const mimeTypes = {
   ".ico": "image/x-icon"
 };
 
-// SERVER
+// ======================================================
+// HTTP SERVER
+// ======================================================
 
 const server = http.createServer(async (req, res) => {
   let url;
@@ -888,8 +954,8 @@ const server = http.createServer(async (req, res) => {
     return res.end("Forbidden");
   }
 
-  fs.readFile(filePath, (err, data) => {
-    if (err) {
+  fs.readFile(filePath, (error, data) => {
+    if (error) {
       res.writeHead(404, {
         "Content-Type": "text/plain; charset=utf-8"
       });
@@ -907,7 +973,9 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-// START SLXM
+// ======================================================
+// START SLXM AI
+// ======================================================
 
 server.listen(PORT, HOST, () => {
   console.log("--------------------------------------");
@@ -915,8 +983,10 @@ server.listen(PORT, HOST, () => {
   console.log(` Port: ${PORT}`);
   console.log(" AI provider: Groq");
   console.log(` Main model: ${MODELS.chat}`);
+
   console.log(
     ` Supabase: ${SUPABASE_URL && SUPABASE_KEY ? "Configured" : "NOT CONFIGURED"}`
   );
+
   console.log("--------------------------------------");
 });
