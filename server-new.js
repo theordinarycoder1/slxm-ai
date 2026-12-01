@@ -1,4 +1,3 @@
-
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -11,7 +10,6 @@ const ROOT = __dirname;
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY || "";
-const MAGIC_HOUR_URL = "https://api.magichour.ai";
 
 const MODELS = {
   chat: "openai/gpt-oss-120b",
@@ -313,6 +311,9 @@ function makeGroqMessages(messages, mode) {
     "Your name is SLXM AI. " +
     "Never claim to be Llama, Ollama, Groq or another AI model. " +
     "Be helpful, friendly, clear, accurate and natural. " +
+    "Never use the asterisk character in any response. " +
+    "Do not use Markdown bold, italics, or asterisk bullets. " +
+    "Use plain text and hyphen bullets if needed. " +
     "When asked about the following people, use these user-provided descriptions: " +
     customFacts + " " +
     "The correct spelling of the creator's name is Saaim.";
@@ -362,154 +363,9 @@ function makeGroqMessages(messages, mode) {
   return converted;
 }
 
-// ======================================================
-// SLXM VIDS - MAGIC HOUR
-// ======================================================
-
-const videoRequestTimes = new Map();
-
-function wait(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-function canGenerateVideo(req) {
-  const ip = req.socket.remoteAddress || "unknown";
-  const now = Date.now();
-  const oneHour = 60 * 60 * 1000;
-
-  const recent = (videoRequestTimes.get(ip) || [])
-    .filter(time => now - time < oneHour);
-
-  if (recent.length >= 2) {
-    videoRequestTimes.set(ip, recent);
-    return false;
-  }
-
-  recent.push(now);
-  videoRequestTimes.set(ip, recent);
-
-  return true;
-}
-
-async function magicHourRequest(endpoint, options = {}) {
-  const apiKey = process.env.MAGIC_HOUR_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("Magic Hour API key is missing.");
-  }
-
-  const response = await fetch(
-    `${MAGIC_HOUR_URL}${endpoint}`,
-    {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        ...options.headers
-      }
-    }
-  );
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const error = new Error(
-      data.message ||
-      data.error?.message ||
-      "Magic Hour video request failed."
-    );
-
-    error.status = response.status;
-    error.code = data.code;
-
-    throw error;
-  }
-
-  return data;
-}
-
-async function createSLXMVideo(body) {
-  const duration = [5, 10, 15].includes(Number(body.duration))
-    ? Number(body.duration)
-    : 5;
-
-  const aspectRatio = ["16:9", "9:16", "1:1"].includes(body.aspectRatio)
-    ? body.aspectRatio
-    : "16:9";
-
-  const created = await magicHourRequest("/v1/text-to-video", {
-    method: "POST",
-    body: JSON.stringify({
-      end_seconds: duration,
-      aspect_ratio: aspectRatio,
-      model: "ltx-2.5",
-      resolution: "480p",
-      audio: true,
-      name: "SLXM VIDS",
-      style: {
-        prompt: String(body.prompt).trim()
-      }
-    })
-  });
-
-  if (!created.id) {
-    throw new Error("Magic Hour did not return a video project ID.");
-  }
-
-  console.log(
-    "SLXM VIDS project created:",
-    created.id,
-    "| Estimated credits:",
-    created.credits_charged
-  );
-
-  // Check for completion for up to approximately five minutes.
-  for (let attempt = 0; attempt < 60; attempt++) {
-    await wait(5000);
-
-    const project = await magicHourRequest(
-      `/v1/video-projects/${encodeURIComponent(created.id)}`
-    );
-
-    if (project.status === "complete") {
-      const videoUrl = project.downloads?.[0]?.url;
-
-      if (!videoUrl) {
-        throw new Error(
-          "The video finished, but no download URL was returned."
-        );
-      }
-
-      return {
-        videoUrl,
-        projectId: created.id,
-        creditsCharged: project.credits_charged
-      };
-    }
-
-    if (
-      project.status === "error" ||
-      project.status === "canceled"
-    ) {
-      throw new Error(
-        project.error?.message ||
-        `Video generation ended with status: ${project.status}`
-      );
-    }
-
-    console.log(
-      `SLXM VIDS: ${project.status || "processing"} (${attempt + 1}/60)`
-    );
-  }
-
-  const timeoutError = new Error(
-    "Your video is still processing. Please try checking again later."
-  );
-
-  timeoutError.projectId = created.id;
-
-  throw timeoutError;
+// Remove asterisks from every assistant reply so the character is never shown.
+function cleanAssistantReply(value) {
+  return String(value || "").replace(/\*/g, "").trim();
 }
 
 // ======================================================
@@ -695,78 +551,6 @@ async function api(req, res, pathname) {
     }
 
     // ==================================================
-    // SLXM VIDS - GENERATE VIDEO
-    // ==================================================
-
-    if (
-      req.method === "POST" &&
-      pathname === "/api/video/generate"
-    ) {
-      if (!process.env.MAGIC_HOUR_API_KEY) {
-        return send(res, 503, {
-          error: "Magic Hour API key is missing. Add MAGIC_HOUR_API_KEY to your server environment."
-        });
-      }
-
-      const body = await readBody(req);
-      const prompt = String(body.prompt || "").trim();
-
-      if (!prompt) {
-        return send(res, 400, {
-          error: "Please describe the video you want to create."
-        });
-      }
-
-      if (prompt.length > 1500) {
-        return send(res, 400, {
-          error: "Your video description must be 1500 characters or fewer."
-        });
-      }
-
-      if (body.mode === "image-to-video") {
-        return send(res, 501, {
-          error: "Image-to-video is not connected yet. Text-to-video is available."
-        });
-      }
-
-      if (!canGenerateVideo(req)) {
-        return send(res, 429, {
-          error: "Video limit reached. Please try again in an hour."
-        });
-      }
-
-      try {
-        const result = await createSLXMVideo({
-          prompt,
-          duration: body.duration,
-          aspectRatio: body.aspectRatio
-        });
-
-        return send(res, 200, {
-          videoUrl: result.videoUrl,
-          projectId: result.projectId,
-          creditsCharged: result.creditsCharged
-        });
-
-      } catch (error) {
-        console.error("SLXM VIDS error:", error);
-
-        if (error.projectId) {
-          return send(res, 504, {
-            error: error.message,
-            projectId: error.projectId
-          });
-        }
-
-        return send(
-          res,
-          error.status === 402 ? 402 : 502,
-          { error: error.message }
-        );
-      }
-    }
-
-    // ==================================================
     // SLXM AI CHAT
     // ==================================================
 
@@ -798,7 +582,7 @@ async function api(req, res, pathname) {
 
       if (customReply) {
         return send(res, 200, {
-          reply: customReply
+          reply: cleanAssistantReply(customReply)
         });
       }
 
@@ -875,7 +659,7 @@ async function api(req, res, pathname) {
       return send(res, 200, {
         reply:
           typeof reply === "string" && reply.trim()
-            ? reply
+            ? cleanAssistantReply(reply)
             : "I couldn't generate a reply."
       });
     }
