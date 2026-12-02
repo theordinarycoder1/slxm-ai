@@ -1,1815 +1,282 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0b100d">
-<title>SLXM AI</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d0a"><title>SLXM AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#0b100d;
-  --surface:#101712;
-  --surface2:#151e18;
-  --surface3:#1c2820;
-  --border:#263329;
-  --text:#edf3ed;
-  --muted:#89978d;
-  --green:#b8ed78;
-  --greenText:#10180b;
-  --danger:#ff7777;
-  --sidebar:252px;
-  --font:15px;
-  --radius:15px;
-}
-body.light{
-  --bg:#f5f7f3;
-  --surface:#ffffff;
-  --surface2:#f0f4ed;
-  --surface3:#e7eee2;
-  --border:#dce5d8;
-  --text:#19221a;
-  --muted:#718071;
-  --green:#659b31;
-  --greenText:#ffffff;
-  --danger:#c33;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;
-  height:100dvh;
-  overflow:hidden;
-  background:var(--bg);
-  color:var(--text);
-  font-family:'DM Sans',sans-serif;
-  font-size:var(--font);
-  transition:background .2s,color .2s;
-}
-button,input,textarea,select{font:inherit}
-button{cursor:pointer}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
-  outline:2px solid var(--green);
-  outline-offset:3px;
-}
-button:disabled{opacity:.5;cursor:not-allowed}
-.app{height:100dvh;display:flex;overflow:hidden}
-
-/* SIDEBAR */
-.sidebar{
-  width:var(--sidebar);
-  flex-shrink:0;
-  background:var(--surface);
-  border-right:1px solid var(--border);
-  padding:19px 15px 13px;
-  display:flex;
-  flex-direction:column;
-  gap:9px;
-  z-index:15;
-  transition:transform .25s;
-}
-.brand{
-  display:flex;
-  align-items:center;
-  gap:11px;
-  padding:2px 5px 19px;
-  font-size:19px;
-  font-weight:800;
-  letter-spacing:-.8px;
-}
-.logo{
-  width:34px;height:34px;
-  display:grid;place-items:center;
-  background:var(--green);
-  color:var(--greenText);
-  border-radius:11px;
-  font-size:19px;
-  font-weight:900;
-}
-.new-chat,.side-button{
-  display:flex;
-  align-items:center;
-  gap:11px;
-  width:100%;
-  padding:11px 12px;
-  border:1px solid transparent;
-  border-radius:11px;
-  background:transparent;
-  color:var(--text);
-  text-align:left;
-  font-size:12px;
-  transition:.18s;
-}
-.new-chat{
-  background:var(--green);
-  color:var(--greenText);
-  font-weight:800;
-  margin-bottom:5px;
-}
-.new-chat:hover{filter:brightness(1.08)}
-.side-button:hover,.side-button.active{
-  background:var(--surface2);
-  border-color:var(--border);
-}
-.side-button .side-icon{
-  width:19px;
-  text-align:center;
-  font-size:15px;
-  color:var(--muted);
-}
-.side-label{
-  margin:18px 5px 5px;
-  color:var(--muted);
-  font-size:9px;
-  font-weight:800;
-  letter-spacing:1.4px;
-}
-.sidebar-search{position:relative}
-.sidebar-search input{
-  width:100%;
-  background:var(--bg);
-  border:1px solid var(--border);
-  border-radius:9px;
-  color:var(--text);
-  padding:10px 10px 10px 32px;
-  font-size:11px;
-  outline:none;
-}
-.sidebar-search input:focus{border-color:var(--green)}
-.search-symbol{
-  position:absolute;
-  left:11px;
-  top:8px;
-  color:var(--muted);
-}
-.history{
-  display:flex;
-  flex-direction:column;
-  gap:3px;
-  overflow-y:auto;
-  min-height:50px;
-}
-.history::-webkit-scrollbar{width:4px}
-.history::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
-.history-row{
-  display:flex;
-  align-items:center;
-  border-radius:9px;
-  min-width:0;
-}
-.history-row:hover{background:var(--surface2)}
-.history-item{
-  flex:1;
-  min-width:0;
-  border:0;
-  background:transparent;
-  color:var(--muted);
-  text-align:left;
-  padding:10px 8px;
-  font-size:11px;
-  border-radius:9px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-.history-item:hover,.history-item.active{
-  color:var(--text);
-  background:var(--surface2);
-}
-.pin-mark{color:var(--green);margin-right:5px}
-.chat-actions{display:flex;gap:1px;padding-right:4px}
-.chat-actions button{
-  border:0;background:transparent;
-  color:var(--muted);
-  padding:5px;
-  border-radius:6px;
-  font-size:11px;
-}
-.chat-actions button:hover{background:var(--surface3);color:var(--text)}
-.empty-history{padding:12px 5px;color:var(--muted);font-size:11px}
-.sidebar-bottom{margin-top:auto}
-.user-area{border-top:1px solid var(--border);padding-top:13px}
-.user-line{display:flex;align-items:center;gap:9px;min-width:0}
-.avatar{
-  width:34px;height:34px;
-  border-radius:50%;
-  background:var(--surface3);
-  color:var(--green);
-  display:grid;place-items:center;
-  font-size:12px;font-weight:800;
-  flex-shrink:0;
-}
-.user-info{flex:1;min-width:0}
-.user-info strong{
-  display:block;font-size:11px;
-  overflow:hidden;text-overflow:ellipsis;
-}
-.user-info small{color:var(--muted);font-size:10px}
-.logout{
-  border:0;background:transparent;
-  color:var(--muted);font-size:10px;padding:7px;
-}
-.logout:hover{color:var(--green)}
-
-/* MAIN AREA */
-.main{
-  flex:1;min-width:0;min-height:0;
-  display:flex;flex-direction:column;
-  position:relative;overflow:hidden;
-}
-.topbar{
-  min-height:62px;
-  display:flex;align-items:center;
-  justify-content:space-between;
-  gap:12px;padding:0 25px;
-  border-bottom:1px solid var(--border);
-  background:var(--bg);
-  flex-shrink:0;z-index:4;
-}
-.top-left{display:flex;align-items:center;gap:12px;min-width:0}
-.top-title{font-size:13px;font-weight:800;letter-spacing:-.2px}
-.top-subtitle{font-size:10px;color:var(--muted);margin-top:3px}
-.top-actions{display:flex;align-items:center;gap:8px}
-.top-icon{
-  width:34px;height:34px;
-  border:1px solid var(--border);
-  background:var(--surface);
-  color:var(--muted);
-  border-radius:10px;
-  transition:.2s;
-}
-.top-icon:hover{border-color:var(--green);color:var(--text)}
-.mobile-menu{
-  display:none;background:transparent;
-  color:var(--text);border:0;font-size:20px;
-}
-.mode-picker{position:relative;z-index:6}
-.mode-trigger{
-  display:flex;align-items:center;justify-content:space-between;
-  gap:12px;min-width:140px;
-  padding:6px 10px;
-  background:var(--surface);
-  border:1px solid var(--border);
-  color:var(--text);
-  border-radius:11px;
-}
-.mode-trigger:hover,.mode-picker.open .mode-trigger{border-color:var(--green)}
-.mode-trigger-left{display:flex;align-items:center;gap:9px}
-.mode-icon,.option-icon{
-  display:grid;place-items:center;
-  background:var(--surface3);
-  color:var(--green);
-  border-radius:8px;
-}
-.mode-icon{width:29px;height:29px}
-.mode-trigger-text{text-align:left}
-.mode-trigger-text strong,.option-info strong{display:block;font-size:11px}
-.mode-trigger-text small,.option-info small{
-  display:block;font-size:9px;
-  color:var(--muted);margin-top:2px;
-}
-.mode-chevron{color:var(--muted);transition:.2s}
-.mode-picker.open .mode-chevron{transform:rotate(180deg)}
-.mode-menu{
-  position:absolute;top:calc(100% + 8px);right:0;
-  width:235px;padding:6px;
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:13px;
-  box-shadow:0 18px 45px #0008;
-  opacity:0;visibility:hidden;
-  transform:translateY(-5px);
-  transition:.18s;
-}
-.mode-picker.open .mode-menu{
-  opacity:1;visibility:visible;transform:translateY(0);
-}
-.mode-option{
-  width:100%;display:flex;align-items:center;
-  gap:10px;padding:10px;
-  border:0;border-radius:9px;
-  background:transparent;color:var(--text);
-  text-align:left;
-}
-.mode-option:hover,.mode-option.active{background:var(--surface2)}
-.option-icon{width:32px;height:32px;flex-shrink:0}
-.option-info{flex:1}
-.option-check{color:var(--green);opacity:0}
-.mode-option.active .option-check{opacity:1}
-.hidden-model-select{display:none}
-
-/* CHAT */
-.messages{
-  flex:1;min-height:0;
-  overflow-y:auto;overflow-x:hidden;
-  padding:34px 24px;
-  display:flex;flex-direction:column;
-  gap:25px;overscroll-behavior:contain;
-  scroll-behavior:smooth;
-}
-.messages::-webkit-scrollbar{width:5px}
-.messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
-.welcome{
-  margin:auto;
-  max-width:690px;width:100%;
-  text-align:center;
-  padding:25px 12px;
-}
-.welcome-logo{
-  width:55px;height:55px;
-  border-radius:17px;
-  display:grid;place-items:center;
-  margin:0 auto 20px;
-  background:var(--green);
-  color:var(--greenText);
-  font-size:25px;font-weight:900;
-  box-shadow:0 8px 35px #b8ed7818;
-}
-.welcome-kicker{
-  color:var(--green);
-  font-size:9px;font-weight:800;
-  letter-spacing:2px;margin-bottom:12px;
-}
-.welcome h1{
-  font-size:clamp(27px,4vw,38px);
-  letter-spacing:-1.6px;
-  margin:0 0 11px;
-}
-.welcome p{
-  max-width:480px;margin:0 auto;
-  color:var(--muted);
-  line-height:1.8;font-size:13px;
-}
-.suggestions{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:9px;max-width:560px;
-  margin:29px auto 0;
-}
-.suggestion{
-  display:flex;flex-direction:column;gap:5px;
-  padding:14px 15px;
-  border:1px solid var(--border);
-  border-radius:11px;
-  background:var(--surface);
-  color:var(--text);
-  text-align:left;
-  transition:.18s;
-}
-.suggestion:hover{
-  border-color:var(--green);
-  background:var(--surface2);
-  transform:translateY(-2px);
-}
-.suggestion strong{font-size:11px;font-weight:700}
-.suggestion small{font-size:10px;color:var(--muted)}
-.message{
-  width:100%;max-width:850px;
-  margin:0 auto;display:flex;gap:13px;
-  animation:messageIn .2s ease;
-  flex-shrink:0;
-}
-@keyframes messageIn{
-  from{opacity:0;transform:translateY(5px)}
-  to{opacity:1;transform:translateY(0)}
-}
-.message-avatar{
-  width:30px;height:30px;flex-shrink:0;
-  border-radius:10px;
-  display:grid;place-items:center;
-  font-size:11px;font-weight:800;
-  background:var(--green);color:var(--greenText);
-}
-.message.user .message-avatar{
-  background:var(--surface3);color:var(--text);
-}
-.message-content{flex:1;min-width:0;line-height:1.8;overflow-wrap:anywhere}
-.message-name{
-  font-size:10px;color:var(--muted);
-  font-weight:800;margin-bottom:5px;
-}
-.message-text{
-  white-space:pre-wrap;
-  font-size:var(--font);
-  line-height:1.8;
-}
-.message-text pre{
-  overflow:auto;background:var(--surface);
-  padding:14px;border-radius:9px;
-  border:1px solid var(--border);
-}
-.message-text code{font-family:Consolas,monospace;font-size:.9em}
-.message-text img{max-width:100%;border-radius:10px}
-.message-tools{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
-.message-tool{
-  border:1px solid var(--border);
-  background:transparent;color:var(--muted);
-  border-radius:7px;padding:5px 8px;font-size:10px;
-}
-.message-tool:hover{color:var(--green);border-color:var(--green)}
-.typing{
-  color:var(--muted);font-size:11px;
-  display:flex;align-items:center;gap:8px;
-}
-.typing-dots{display:flex;gap:3px}
-.typing-dots i{
-  width:5px;height:5px;border-radius:50%;
-  background:var(--green);
-  animation:bounce .8s infinite alternate;
-}
-.typing-dots i:nth-child(2){animation-delay:.2s}
-.typing-dots i:nth-child(3){animation-delay:.4s}
-@keyframes bounce{to{opacity:.3;transform:translateY(-4px)}}
-
-/* MESSAGE COMPOSER */
-.composer-area{
-  padding:10px 22px 15px;
-  flex-shrink:0;background:var(--bg);
-  position:relative;z-index:3;
-}
-.composer-wrap{max-width:850px;margin:auto}
-.composer{
-  display:flex;align-items:flex-end;gap:8px;
-  padding:9px 10px;
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:16px;
-  transition:.2s;
-}
-.composer:focus-within{
-  border-color:var(--green);
-  box-shadow:0 0 0 3px #b8ed7810;
-}
-#prompt{
-  flex:1;min-width:0;resize:none;
-  max-height:180px;min-height:35px;
-  background:transparent;border:0;outline:0;
-  color:var(--text);padding:8px 3px;
-  line-height:1.5;font-size:13px;
-}
-#prompt::placeholder{color:var(--muted)}
-.composer-tools{display:flex;align-items:center;gap:3px}
-.attach-button,.prompt-library-button{
-  border:0;background:transparent;
-  color:var(--muted);font-size:18px;
-  padding:7px;border-radius:8px;
-}
-.attach-button:hover,.prompt-library-button:hover{
-  color:var(--green);background:var(--surface2);
-}
-.prompt-library-button{font-size:15px}
-.send-button{
-  width:37px;height:37px;flex-shrink:0;
-  border:0;border-radius:11px;
-  background:var(--green);color:var(--greenText);
-  font-size:19px;font-weight:900;
-  transition:.18s;
-}
-.send-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.send-button:disabled{opacity:.4;transform:none}
-#imagePreview{
-  display:none;align-items:center;gap:8px;
-  max-width:850px;margin:0 auto 8px;
-}
-#imagePreview img{height:48px;border-radius:8px}
-#imagePreview button{
-  border:0;background:var(--surface2);
-  color:var(--text);padding:6px;border-radius:7px;
-}
-.disclaimer{
-  text-align:center;color:var(--muted);
-  font-size:9px;margin-top:9px;
-}
-
-/* DASHBOARD AND SETTINGS */
-.dashboard-page,.settings-page{
-  display:none;flex:1;min-height:0;
-  overflow-y:auto;padding:30px;
-  animation:enter .25s ease;
-}
-@keyframes enter{
-  from{opacity:0;transform:translateY(6px)}
-  to{opacity:1;transform:translateY(0)}
-}
-.dashboard-content,.settings-content{max-width:960px;margin:0 auto}
-.dashboard-top{
-  display:flex;justify-content:space-between;
-  align-items:center;gap:15px;margin-bottom:24px;
-}
-.dashboard-top h1{font-size:26px;letter-spacing:-1px;margin:0 0 6px}
-.dashboard-top p,.settings-content>p{
-  color:var(--muted);margin:0;font-size:12px;line-height:1.7;
-}
-.dashboard-tag{
-  font-size:9px;color:var(--green);
-  background:var(--surface2);
-  padding:8px 11px;border-radius:20px;
-}
-.dashboard-hero{
-  padding:26px;
-  border:1px solid var(--border);
-  border-radius:16px;
-  background:linear-gradient(120deg,var(--surface2),var(--surface));
-}
-.dashboard-hero h2{font-size:21px;margin:0 0 8px;letter-spacing:-.5px}
-.dashboard-hero p{
-  font-size:12px;color:var(--muted);
-  max-width:490px;line-height:1.8;
-}
-.primary-button{
-  border:0;background:var(--green);
-  color:var(--greenText);padding:10px 13px;
-  border-radius:9px;font-size:11px;font-weight:800;
-  transition:.18s;
-}
-.primary-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.dashboard-section-title{
-  font-size:10px;font-weight:800;
-  letter-spacing:1.3px;margin:27px 0 12px;
-}
-.dashboard-grid{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:10px;
-}
-.dashboard-card{
-  padding:17px;text-align:left;
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:12px;color:var(--text);
-  transition:.18s;min-height:110px;
-}
-.dashboard-card:hover{border-color:var(--green);transform:translateY(-2px)}
-.dashboard-card .card-icon{font-size:19px;margin-bottom:12px}
-.dashboard-card strong{display:block;font-size:12px;margin-bottom:5px}
-.dashboard-card small{font-size:10px;color:var(--muted);line-height:1.6}
-.dashboard-recent{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
-}
-.recent-card{
-  display:flex;align-items:center;gap:10px;
-  padding:12px;background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:10px;color:var(--text);
-  text-align:left;min-width:0;
-}
-.recent-card:hover{border-color:var(--green)}
-.recent-card span{min-width:0}
-.recent-card strong{
-  display:block;font-size:11px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.recent-card small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
-.settings-content{padding-bottom:35px}
-.settings-content h1{font-size:26px;margin:0 0 7px}
-.settings-section-title{
-  font-size:10px;letter-spacing:1.2px;
-  color:var(--muted);font-weight:800;
-  margin:25px 0 9px;
-}
-.setting-card{
-  padding:0 15px;
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:12px;
-}
-.setting-row{
-  display:flex;align-items:center;
-  justify-content:space-between;gap:15px;
-  padding:14px 0;border-bottom:1px solid var(--border);
-}
-.setting-row:last-child{border-bottom:0}
-.setting-row strong{display:block;font-size:12px}
-.setting-row small{
-  display:block;color:var(--muted);
-  font-size:10px;margin-top:4px;line-height:1.5;
-}
-.setting-control{
-  background:var(--surface2);color:var(--text);
-  border:1px solid var(--border);
-  border-radius:8px;padding:8px;
-  max-width:160px;font-size:11px;
-}
-.toggle{
-  width:42px;height:23px;
-  border:0;border-radius:20px;
-  background:#505950;position:relative;flex-shrink:0;
-}
-.toggle:after{
-  content:"";position:absolute;
-  width:17px;height:17px;left:3px;top:3px;
-  background:white;border-radius:50%;transition:.2s;
-}
-.toggle.on{background:var(--green)}
-.toggle.on:after{left:22px;background:#172017}
-.danger-button{
-  background:#3a1919;color:#ffaaaa;
-  border:1px solid #683333;
-  border-radius:8px;padding:9px 11px;font-size:10px;
-}
-.back-chat{
-  background:var(--surface);
-  border:1px solid var(--border);
-  color:var(--text);padding:9px 12px;
-  border-radius:9px;margin-bottom:20px;font-size:11px;
-}
-.back-chat:hover{border-color:var(--green)}
-
-/* MODALS */
-.modal{
-  position:fixed;inset:0;
-  background:#000b;z-index:25;
-  display:none;align-items:center;
-  justify-content:center;padding:18px;
-  backdrop-filter:blur(5px);
-}
-.modal.show{display:flex}
-.modal-card{
-  width:100%;max-width:420px;
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:16px;padding:24px;
-  max-height:85dvh;overflow-y:auto;
-  animation:enter .2s ease;
-}
-.modal-card h2{margin:0 0 7px;font-size:19px}
-.modal-card p{color:var(--muted);font-size:11px;line-height:1.7}
-.modal-card input{
-  width:100%;margin-top:11px;
-  padding:12px;background:var(--bg);
-  border:1px solid var(--border);
-  border-radius:9px;color:var(--text);outline:none;
-}
-.modal-card input:focus{border-color:var(--green)}
-.primary{
-  width:100%;padding:12px;margin-top:15px;
-  border:0;border-radius:9px;
-  background:var(--green);color:var(--greenText);
-  font-weight:800;font-size:12px;
-}
-.modal-switch{
-  margin-top:15px;text-align:center;
-  color:var(--muted);font-size:11px;
-}
-.modal-switch button{background:none;border:0;color:var(--green)}
-#authError{color:#ff8585;min-height:18px;font-size:11px}
-.modal-close{
-  float:right;background:transparent;
-  border:0;color:var(--muted);font-size:20px;
-}
-.prompt-list{display:flex;flex-direction:column;gap:7px;margin-top:16px}
-.prompt-item{
-  padding:11px;border:1px solid var(--border);
-  background:var(--surface2);border-radius:9px;
-  color:var(--text);text-align:left;font-size:11px;
-}
-.prompt-item:hover{border-color:var(--green)}
-.prompt-item strong{display:block;margin-bottom:4px}
-.prompt-item small{color:var(--muted)}
-.shortcut-list{
-  display:grid;grid-template-columns:1fr auto;
-  gap:13px;font-size:11px;margin-top:17px;
-}
-.shortcut-list span:nth-child(even){
-  color:var(--green);font-family:Consolas,monospace;
-}
-.toast{
-  position:fixed;bottom:23px;left:50%;
-  transform:translateX(-50%);
-  background:var(--surface2);
-  border:1px solid var(--border);
-  padding:10px 15px;border-radius:9px;
-  display:none;z-index:35;
-  font-size:11px;box-shadow:0 10px 30px #0005;
-  max-width:90vw;text-align:center;
-}
-.hidden{display:none!important}
-
-/* RESPONSIVE */
-@media(max-width:900px){
-  .dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:700px){
-  .sidebar{
-    position:fixed;left:0;top:0;bottom:0;
-    width:275px;transform:translateX(-105%);
-    box-shadow:15px 0 45px #0006;
-  }
-  .sidebar.open{transform:translateX(0)}
-  .mobile-menu{display:block}
-  .topbar{padding:0 12px;min-height:58px}
-  .top-title{font-size:12px}
-  .top-subtitle{display:none}
-  .top-actions{gap:5px}
-  .top-icon{width:32px;height:32px}
-  .mode-trigger{min-width:112px;padding:6px}
-  .mode-trigger-text small{display:none}
-  .messages{padding:20px 12px;gap:20px}
-  .welcome{padding:17px 5px}
-  .welcome h1{font-size:28px}
-  .suggestions{grid-template-columns:1fr;gap:7px;margin-top:22px}
-  .suggestion{padding:12px}
-  .composer-area{padding:9px 10px 12px}
-  .dashboard-page,.settings-page{padding:17px}
-  .dashboard-top h1,.settings-content h1{font-size:23px}
-  .dashboard-hero{padding:19px}
-  .dashboard-recent{grid-template-columns:1fr}
-}
-@media(max-width:420px){
-  .dashboard-grid{grid-template-columns:1fr}
-  .mode-trigger{min-width:102px}
-  .mode-icon{width:26px;height:26px}
-  .message{gap:9px}
-  .message-avatar{width:28px;height:28px}
-  .top-icon{width:30px;height:30px}
-}
+:root{--bg:#090d0a;--panel:#101711;--panel2:#172119;--line:#253128;--text:#edf3ed;--muted:#89958b;--green:#b8ed78;--ink:#14200e;--font:15px}
+*{box-sizing:border-box}body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--text);font:var(--font) "DM Sans",sans-serif}body.light{--bg:#f5f7f2;--panel:#fff;--panel2:#edf2e9;--line:#dce5d8;--text:#1c261d;--muted:#718071;--green:#659b31;--ink:#fff;color-scheme:light}button,input,textarea,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.app{display:flex;height:100dvh}.sidebar{width:255px;flex-shrink:0;display:flex;flex-direction:column;padding:22px 15px 14px;background:var(--panel);border-right:1px solid var(--line);z-index:10}.brand{display:flex;align-items:center;gap:10px;padding:0 7px 24px;font-weight:800;font-size:18px;letter-spacing:-.6px}.logo,.welcome-logo{display:grid;place-items:center;background:var(--green);color:var(--ink);font-weight:900}.logo{width:34px;height:34px;border-radius:11px}.new-chat{width:100%;padding:12px;border:0;border-radius:11px;background:var(--green);color:var(--ink);font-size:12px;font-weight:800}.side-nav{display:grid;gap:4px;margin-top:12px}.side-button{padding:11px 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);text-align:left;font-size:12px}.side-button:hover,.side-button.active{background:var(--panel2);color:var(--text)}.side-label{margin:25px 7px 9px;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:1.4px}.sidebar-search{position:relative}.sidebar-search span{position:absolute;left:11px;top:8px;color:var(--muted)}.sidebar-search input{width:100%;padding:9px 9px 9px 30px;border:1px solid transparent;border-radius:8px;background:var(--bg);color:var(--text);font-size:11px}.history{display:flex;flex-direction:column;gap:3px;overflow:auto;margin-top:8px}.history-row{display:flex;align-items:center;border-radius:8px}.history-row:hover{background:var(--panel2)}.history-item{flex:1;min-width:0;padding:9px 7px;border:0;background:transparent;color:var(--muted);text-align:left;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.history-item.active,.history-item:hover{color:var(--text)}.chat-actions{display:flex}.chat-actions button{padding:4px;border:0;background:transparent;color:var(--muted);font-size:11px}.empty-history{padding:10px;color:var(--muted);font-size:11px}.sidebar-bottom{margin-top:auto}.user-area{display:flex;align-items:center;gap:9px;padding:13px 3px 0;border-top:1px solid var(--line)}.avatar{width:33px;height:33px;display:grid;place-items:center;border-radius:50%;background:var(--panel2);color:var(--green);font-size:12px;font-weight:800}.user-info{flex:1;min-width:0}.user-info strong,.user-info small{display:block;overflow:hidden;text-overflow:ellipsis}.user-info strong{font-size:11px}.user-info small{margin-top:3px;color:var(--muted);font-size:9px}.logout{border:0;background:transparent;color:var(--muted);font-size:10px}
+.main{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0}.topbar{height:64px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 25px;border-bottom:1px solid var(--line)}.top-left,.top-actions{display:flex;align-items:center;gap:12px}.top-title{font-size:13px;font-weight:800}.top-subtitle{margin-top:3px;color:var(--muted);font-size:10px}.mobile-menu{display:none;border:0;background:none;color:var(--text);font-size:20px}.top-icon{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--muted)}.mode-picker{position:relative;z-index:5}.mode-trigger{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text)}.mode-icon{color:var(--green)}.mode-trigger-text{text-align:left}.mode-trigger-text strong,.mode-trigger-text small{display:block}.mode-trigger-text strong{font-size:11px}.mode-trigger-text small{color:var(--muted);font-size:9px}.mode-menu{position:absolute;right:0;top:calc(100% + 7px);width:210px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 15px 45px #0008;display:none}.mode-picker.open .mode-menu{display:block}.mode-option{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}.mode-option:hover,.mode-option.active{background:var(--panel2)}.option-icon{color:var(--green)}.option-info{flex:1}.option-info strong,.option-info small{display:block}.option-info strong{font-size:11px}.option-info small{margin-top:2px;color:var(--muted);font-size:9px}.option-check{color:var(--green);opacity:0}.mode-option.active .option-check{opacity:1}.hidden-model-select{display:none}
+.messages{display:flex;flex:1;flex-direction:column;gap:25px;min-height:0;overflow:auto;padding:35px 22px}.welcome{width:100%;max-width:660px;margin:auto;padding:20px 10px;text-align:center}.welcome-logo{width:52px;height:52px;margin:0 auto 18px;border-radius:16px;font-size:24px}.welcome-kicker{margin-bottom:10px;color:var(--green);font-size:9px;font-weight:800;letter-spacing:2px}.welcome h1{margin:0 0 9px;font-size:clamp(27px,4vw,39px);letter-spacing:-1.5px}.welcome p{color:var(--muted);font-size:12px;line-height:1.7}.suggestions{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;max-width:550px;margin:25px auto 0;text-align:left}.suggestion{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);text-align:left}.suggestion:hover{border-color:#789c50;background:var(--panel2)}.suggestion strong,.suggestion small{display:block}.suggestion strong{font-size:11px}.suggestion small{margin-top:5px;color:var(--muted);font-size:10px}.message{display:flex;gap:12px;width:100%;max-width:850px;margin:0 auto}.message-avatar{width:30px;height:30px;display:grid;place-items:center;flex-shrink:0;border-radius:10px;background:var(--green);color:var(--ink);font-size:11px;font-weight:800}.message.user .message-avatar{background:var(--panel2);color:var(--text)}.message-content{flex:1;min-width:0;line-height:1.8;overflow-wrap:anywhere}.message-name{margin-bottom:5px;color:var(--muted);font-size:10px;font-weight:800}.message-text{white-space:pre-wrap;line-height:1.8}.message-tools{display:flex;gap:6px;margin-top:8px}.message-tool{padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--muted);font-size:10px}.typing{color:var(--muted);font-size:11px}.typing-dots i{display:inline-block;width:5px;height:5px;margin-left:3px;border-radius:50%;background:var(--green);animation:pulse .7s infinite alternate}@keyframes pulse{to{opacity:.25;transform:translateY(-3px)}}
+.composer-area{flex-shrink:0;padding:10px 20px 15px}.composer-wrap{max-width:850px;margin:auto}.composer{display:flex;align-items:flex-end;gap:7px;padding:8px 9px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}.composer:focus-within{border-color:#789c50;box-shadow:0 0 0 3px #b8ed7810}#prompt{flex:1;min-width:0;min-height:37px;max-height:170px;resize:none;padding:8px 3px;border:0;outline:0;background:transparent;color:var(--text);font-size:13px}#prompt::placeholder{color:var(--muted)}.attach-button,.prompt-library-button{padding:7px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:17px}.send-button{width:37px;height:37px;border:0;border-radius:11px;background:var(--green);color:var(--ink);font-size:18px;font-weight:900}#imagePreview{display:none;align-items:center;gap:8px;margin:0 auto 8px;max-width:850px}#imagePreview img{height:44px;border-radius:7px}.disclaimer{margin-top:8px;color:var(--muted);text-align:center;font-size:9px}
+.dashboard-page,.settings-page{display:none;flex:1;min-height:0;overflow:auto;padding:30px}.dashboard-content,.settings-content{max-width:900px;margin:auto}.dashboard-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.dashboard-top h1,.settings-content h1{margin:0 0 6px;font-size:26px;letter-spacing:-1px}.dashboard-top p,.settings-content>p{margin:0;color:var(--muted);font-size:11px}.dashboard-tag{padding:7px 10px;border-radius:20px;background:var(--panel2);color:var(--green);font-size:9px}.dashboard-hero{padding:25px;border:1px solid var(--line);border-radius:16px;background:radial-gradient(ellipse at 90% 0%,#b8ed7818,transparent 55%),var(--panel)}.dashboard-hero h2{margin:0 0 8px;font-size:21px}.dashboard-hero p{max-width:470px;color:var(--muted);font-size:11px;line-height:1.7}.primary-button,.primary{padding:10px 14px;border:0;border-radius:9px;background:var(--green);color:var(--ink);font-size:11px;font-weight:800}.dashboard-section-title,.settings-section-title{margin:25px 0 11px;font-size:10px;font-weight:800;letter-spacing:1px}.dashboard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.dashboard-card{min-height:105px;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);text-align:left}.dashboard-card:hover,.recent-card:hover{border-color:#789c50}.card-icon{margin-bottom:10px;color:var(--green)}.dashboard-card strong,.dashboard-card small{display:block}.dashboard-card strong{font-size:11px}.dashboard-card small{margin-top:5px;color:var(--muted);font-size:9px;line-height:1.5}.dashboard-recent{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+</style>}.recent-card{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);text-align:left}.recent-card strong,.recent-card small{display:block}.recent-card strong{font-size:10px}.recent-card small{margin-top:4px;color:var(--muted);font-size:9px}.settings-section-title{color:var(--muted)}.setting-card{padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px 0;border-bottom:1px solid var(--line)}.setting-row:last-child{border:0}.setting-row strong,.setting-row small{display:block}.setting-row strong{font-size:11px}.setting-row small{margin-top:4px;color:var(--muted);font-size:9px}.setting-control{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font-size:10px}.toggle{width:35px;height:20px;border:0;border-radius:20px;background:var(--line);position:relative}.toggle:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:white;transition:.2s}.toggle.on{background:var(--green)}.toggle.on:after{left:18px;background:var(--ink)}.danger-button{padding:7px 10px;border:1px solid #874545;border-radius:8px;background:transparent;color:#e18c8c;font-size:10px}.back-chat{margin-bottom:20px;border:0;background:none;color:var(--muted);font-size:11px}
+.modal{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:18px;background:#0009}.modal.show{display:grid}.modal-card{width:min(390px,100%);padding:23px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 20px 70px #0008}.modal-card h2{margin:0 0 6px;font-size:20px}.modal-card p{margin:0 0 17px;color:var(--muted);font-size:11px;line-height:1.6}.modal-card input{display:block;width:100%;margin:9px 0;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font-size:11px}.modal-card #authError{color:#e18c8c;font-size:10px}.modal-card .primary{width:100%;margin-top:14px}.modal-close{float:right;border:0;background:none;color:var(--muted);font-size:20px}.modal-switch{text-align:center;color:var(--muted);font-size:10px}.modal-switch button{border:0;background:none;color:var(--green)}.prompt-list{display:grid;gap:7px;margin-top:15px}.prompt-item{padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);text-align:left;font-size:11px}.prompt-item small{display:block;margin-top:4px;color:var(--muted)}.shortcut-list{display:grid;grid-template-columns:1fr auto;gap:12px;margin-top:16px;font-size:11px}.shortcut-list span:nth-child(even){color:var(--green)}.toast{position:fixed;bottom:22px;left:50%;z-index:50;display:none;max-width:90vw;padding:10px 15px;transform:translateX(-50%);border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:11px}
+@media(max-width:700px){.sidebar{position:fixed;inset:0 auto 0 0;width:275px;transform:translateX(-105%);box-shadow:15px 0 45px #0007;transition:transform .2s}.sidebar.open{transform:translateX(0)}.mobile-menu{display:block}.topbar{height:58px;padding:0 12px}.top-subtitle{display:none}.top-actions{gap:5px}.mode-trigger{padding:6px}.mode-trigger-text small{display:none}.messages{padding:20px 12px}.welcome h1{font-size:29px}.suggestions{grid-template-columns:1fr;margin-top:20px}.suggestion{padding:11px}.composer-area{padding:9px 10px 12px}.dashboard-page,.settings-page{padding:18px 14px}.dashboard-grid{grid-template-columns:repeat(2,1fr)}.dashboard-recent{grid-template-columns:1fr}}
+@media(max-width:420px){.dashboard-grid{grid-template-columns:1fr}.message{gap:8px}.message-avatar{width:27px;height:27px}}
 </style>
 </head>
-
 <body>
 <div class="app">
-
 <aside class="sidebar" id="sidebar">
-  <div class="brand"><div class="logo">S</div> SLXM AI</div>
-
-  <button class="new-chat" id="newChat">＋ <span>New chat</span></button>
-  <button class="side-button" id="dashboardButton"><span class="side-icon">▦</span>Dashboard</button>
-  <button class="side-button" id="settingsButton"><span class="side-icon">⚙</span>Settings</button>
-
-  <div class="side-label">YOUR CONVERSATIONS</div>
-  <div class="sidebar-search">
-    <span class="search-symbol">⌕</span>
-    <input id="chatSearch" placeholder="Search chats..." aria-label="Search chats">
-  </div>
-  <div class="history" id="history"></div>
-
-  <div class="sidebar-bottom">
-    <div class="user-area">
-      <div class="user-line">
-        <div class="avatar" id="avatar">G</div>
-        <div class="user-info">
-          <strong id="username">Guest</strong>
-          <small id="accountStatus">Not signed in</small>
-        </div>
-        <button class="logout" id="authButton">Log in</button>
-      </div>
-    </div>
-  </div>
+<div class="brand"><div class="logo">S</div> SLXM AI</div>
+<button class="new-chat" id="newChat">＋ &nbsp;New chat</button>
+<nav class="side-nav"><button class="side-button" id="dashboardButton">▦ &nbsp; Dashboard</button><button class="side-button" id="settingsButton">⚙ &nbsp; Settings</button></nav>
+<div class="side-label">YOUR CONVERSATIONS</div>
+<div class="sidebar-search"><span>⌕</span><input id="chatSearch" placeholder="Search chats..."></div>
+<div class="history" id="history"></div>
+<div class="sidebar-bottom"><div class="user-area"><div class="avatar" id="avatar">G</div><div class="user-info"><strong id="username">Guest</strong><small id="accountStatus">Not signed in</small></div><button class="logout" id="authButton">Log in</button></div></div>
 </aside>
-
 <main class="main">
-
-<header class="topbar">
-  <div class="top-left">
-    <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button>
-    <div>
-      <div class="top-title" id="pageTitle">SLXM AI</div>
-      <div class="top-subtitle" id="pageSubtitle">Your personal AI workspace</div>
-    </div>
-  </div>
-
-  <div class="top-actions">
-    <button class="top-icon" id="shortcutsButton" title="Keyboard shortcuts">⌨</button>
-
-    <div class="mode-picker" id="modePicker">
-      <button class="mode-trigger" id="modeTrigger" type="button" aria-expanded="false">
-        <span class="mode-trigger-left">
-          <span class="mode-icon" id="selectedModeIcon">✦</span>
-          <span class="mode-trigger-text">
-            <strong id="selectedModeName">Chat</strong>
-            <small id="selectedModeDescription">Everyday AI</small>
-          </span>
-        </span>
-        <span class="mode-chevron">⌄</span>
-      </button>
-
-      <div class="mode-menu" id="modeMenu">
-        <button class="mode-option active" data-mode="chat">
-          <span class="option-icon">✦</span>
-          <span class="option-info"><strong>Chat</strong><small>Everyday conversations</small></span>
-          <span class="option-check">✓</span>
-        </button>
-        <button class="mode-option" data-mode="lite">
-          <span class="option-icon">⚡</span>
-          <span class="option-info"><strong>Lite</strong><small>Quick responses</small></span>
-          <span class="option-check">✓</span>
-        </button>
-        <button class="mode-option" data-mode="reason">
-          <span class="option-icon">🧠</span>
-          <span class="option-info"><strong>Reason</strong><small>Detailed thinking</small></span>
-          <span class="option-check">✓</span>
-        </button>
-        <button class="mode-option" data-mode="vision">
-          <span class="option-icon">👁</span>
-          <span class="option-info"><strong>Vision</strong><small>Image understanding</small></span>
-          <span class="option-check">✓</span>
-        </button>
-      </div>
-    </div>
-
-    <select class="hidden-model-select" id="model">
-      <option value="chat">Chat</option>
-      <option value="lite">Lite</option>
-      <option value="reason">Reason</option>
-      <option value="vision">Vision</option>
-    </select>
-  </div>
-</header>
-
-<section class="messages" id="messages">
-  <div class="welcome">
-    <div class="welcome-logo">S</div>
-    <div class="welcome-kicker">YOUR PERSONAL AI</div>
-    <h1>What can I help with?</h1>
-    <p>Think bigger. Create more. Get things done with SLXM AI.</p>
-    <div class="suggestions">
-      <button class="suggestion" data-prompt="Explain a difficult topic to me in simple words.">
-        <strong>📚 Learn something</strong>
-        <small>Make complicated topics simple</small>
-      </button>
-      <button class="suggestion" data-prompt="Help me write a professional email.">
-        <strong>✍️ Write something</strong>
-        <small>Emails, letters and documents</small>
-      </button>
-      <button class="suggestion" data-prompt="Give me five creative business ideas.">
-        <strong>💡 Explore ideas</strong>
-        <small>Discover new possibilities</small>
-      </button>
-      <button class="suggestion" data-prompt="Create a step-by-step plan to help me achieve my goal.">
-        <strong>🚀 Make a plan</strong>
-        <small>Turn your goals into actions</small>
-      </button>
-    </div>
-  </div>
-</section>
-
-<section class="dashboard-page" id="dashboardPage">
-  <div class="dashboard-content">
-    <div class="dashboard-top">
-      <div>
-        <h1>Your workspace</h1>
-        <p>Everything you need to get started with SLXM AI.</p>
-      </div>
-      <span class="dashboard-tag">✦ SLXM AI</span>
-    </div>
-
-    <div class="dashboard-hero">
-      <h2>Welcome to your AI workspace.</h2>
-      <p>Ask questions, create content, explore ideas and make progress. Your AI assistant is ready when you are.</p>
-      <button class="primary-button" id="dashboardNewChat">＋ Start a conversation</button>
-    </div>
-
-    <div class="dashboard-section-title">QUICK ACCESS</div>
-    <div class="dashboard-grid">
-      <button class="dashboard-card" id="dashChat">
-        <div class="card-icon">✦</div>
-        <strong>AI Chat</strong>
-        <small>Ask anything and get helpful answers.</small>
-      </button>
-      <button class="dashboard-card" id="dashPrompts">
-        <div class="card-icon">✍️</div>
-        <strong>Prompt Library</strong>
-        <small>Find prompts to get started faster.</small>
-      </button>
-      <button class="dashboard-card" id="dashVision">
-        <div class="card-icon">👁</div>
-        <strong>Vision AI</strong>
-        <small>Upload an image and ask questions.</small>
-      </button>
-      <button class="dashboard-card" id="dashSettings">
-        <div class="card-icon">⚙</div>
-        <strong>Settings</strong>
-        <small>Customise your SLXM experience.</small>
-      </button>
-      <button class="dashboard-card" id="dashShortcuts">
-        <div class="card-icon">⌨</div>
-        <strong>Keyboard shortcuts</strong>
-        <small>Learn quicker ways to use SLXM.</small>
-      </button>
-    </div>
-
-    <div class="dashboard-section-title">RECENT CONVERSATIONS</div>
-    <div class="dashboard-recent" id="dashboardRecent"></div>
-  </div>
-</section>
-
-<section class="settings-page" id="settingsPage">
-  <div class="settings-content">
-    <button class="back-chat" id="settingsBack">← Back to Chat</button>
-    <h1>Settings</h1>
-    <p>Personalise your SLXM AI experience.</p>
-
-    <div class="settings-section-title">APPEARANCE</div>
-    <div class="setting-card">
-      <div class="setting-row">
-        <div><strong>Theme</strong><small>Choose how SLXM AI looks.</small></div>
-        <select class="setting-control" id="themeSetting">
-          <option value="dark">Dark</option>
-          <option value="light">Light</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <div><strong>Text size</strong><small>Adjust the size of chat messages.</small></div>
-        <select class="setting-control" id="fontSizeSetting">
-          <option value="13px">Small</option>
-          <option value="15px">Normal</option>
-          <option value="17px">Large</option>
-          <option value="19px">Extra large</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="settings-section-title">CHAT PREFERENCES</div>
-    <div class="setting-card">
-      <div class="setting-row">
-        <div><strong>Default AI mode</strong><small>Choose the mode selected when SLXM opens.</small></div>
-        <select class="setting-control" id="defaultModeSetting">
-          <option value="chat">Chat</option>
-          <option value="lite">Lite</option>
-          <option value="reason">Reason</option>
-          <option value="vision">Vision</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <div><strong>Enter to send</strong><small>Press Enter to send. Turn off to use Ctrl + Enter instead.</small></div>
-        <button class="toggle on" id="enterSendSetting" aria-label="Toggle Enter to send"></button>
-      </div>
-    </div>
-
-    <div class="settings-section-title">CHAT HISTORY</div>
-    <div class="setting-card">
-      <div class="setting-row">
-        <div><strong>Export current chat</strong><small>Save the conversation as a text file.</small></div>
-        <button class="primary-button" id="exportCurrent">Export</button>
-      </div>
-      <div class="setting-row">
-        <div><strong>Delete all chats</strong><small>Permanently delete all chats from this account or guest session.</small></div>
-        <button class="danger-button" id="deleteAllChats">Delete all</button>
-      </div>
-    </div>
-
-    <div class="settings-section-title">ABOUT</div>
-    <div class="setting-card">
-      <div class="setting-row">
-        <div><strong>SLXM AI</strong><small>Your personal AI assistant · Version 3.0</small></div>
-        <span>✦</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<div class="composer-area" id="composerArea">
-  <div class="composer-wrap">
-    <div id="imagePreview"></div>
-    <div class="composer">
-      <div class="composer-tools">
-        <button class="attach-button" id="attach" title="Attach image">＋</button>
-        <input type="file" id="imageInput" accept="image/*" hidden>
-        <button class="prompt-library-button" id="promptLibraryButton" title="Prompt library">▤</button>
-      </div>
-      <textarea id="prompt" rows="1" placeholder="Message SLXM AI..." aria-label="Message SLXM AI"></textarea>
-      <button class="send-button" id="send" title="Send message">↑</button>
-    </div>
-    <div class="disclaimer">SLXM AI can make mistakes. Check important information.</div>
-  </div>
-</div>
-
-</main>
-</div>
-
-<!-- LOGIN MODAL -->
-<div class="modal" id="authModal">
-  <div class="modal-card">
-    <h2 id="authTitle">Welcome back</h2>
-    <p id="authDescription">Log in to your SLXM AI account.</p>
-    <form id="authForm">
-      <input id="authUsername" placeholder="Username" autocomplete="username" style="display:none">
-      <input id="authEmail" type="email" placeholder="Email address" required autocomplete="email">
-      <input id="authPassword" type="password" placeholder="Password" required autocomplete="current-password">
-      <button class="primary" id="authSubmit" type="submit">Log in</button>
-    </form>
-    <div id="authError"></div>
-    <div class="modal-switch">
-      <span id="switchText">Don't have an account?</span>
-      <button id="switchAuth" type="button">Sign up</button>
-    </div>
-    <div class="modal-switch"><button id="closeAuth" type="button">Close</button></div>
-  </div>
-</div>
-
-<!-- PROMPT LIBRARY -->
-<div class="modal" id="promptModal">
-  <div class="modal-card">
-    <button class="modal-close" id="closePrompts">×</button>
-    <h2>✍️ Prompt Library</h2>
-    <p>Choose a prompt to add it to your message box.</p>
-    <div class="prompt-list">
-      <button class="prompt-item" data-prompt="Explain this topic in simple words, using examples and a short summary.">
-        <strong>📚 Simple explanation</strong><small>Understand difficult topics easily.</small>
-      </button>
-      <button class="prompt-item" data-prompt="Write a professional, friendly email about the following: ">
-        <strong>✉️ Professional email</strong><small>Write a clear and polite email.</small>
-      </button>
-      <button class="prompt-item" data-prompt="Act as a creative brainstorming partner. Give me 10 original ideas for: ">
-        <strong>💡 Brainstorm ideas</strong><small>Generate fresh ideas.</small>
-      </button>
-      <button class="prompt-item" data-prompt="Create a detailed step-by-step plan for this goal: ">
-        <strong>🚀 Step-by-step plan</strong><small>Break a goal into manageable steps.</small>
-      </button>
-      <button class="prompt-item" data-prompt="Summarise the following text into clear bullet points, keeping the important details: ">
-        <strong>📝 Summarise text</strong><small>Turn long text into useful notes.</small>
-      </button>
-      <button class="prompt-item" data-prompt="Act as a patient tutor. Teach me this subject step by step and ask me questions to check my understanding: ">
-        <strong>🎓 Study tutor</strong><small>Learn and practise a subject.</small>
-      </button>
-      <button class="prompt-item" data-prompt="Review this writing and improve its clarity, grammar and professionalism while keeping the original meaning: ">
-        <strong>✨ Improve writing</strong><small>Polish your writing.</small>
-      </button>
-      <button class="prompt-item" data-prompt="Give me a balanced analysis of this idea, including advantages, disadvantages and possible improvements: ">
-        <strong>⚖️ Analyse an idea</strong><small>Explore both sides of an idea.</small>
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- SHORTCUTS -->
-<div class="modal" id="shortcutsModal">
-  <div class="modal-card">
-    <button class="modal-close" id="closeShortcuts">×</button>
-    <h2>⌨ Keyboard shortcuts</h2>
-    <p>Use these shortcuts to move around SLXM faster.</p>
-    <div class="shortcut-list">
-      <span>New chat</span><span>Ctrl + Shift + O</span>
-      <span>Search chats</span><span>Ctrl + K</span>
-      <span>Prompt library</span><span>Ctrl + P</span>
-      <span>Keyboard shortcuts</span><span>Ctrl + /</span>
-      <span>Send message</span><span>Enter</span>
-      <span>New line</span><span>Shift + Enter</span>
-      <span>Close popup</span><span>Escape</span>
-    </div>
-  </div>
-</div>
-
+<header class="topbar"><div class="top-left"><button class="mobile-menu" id="mobileMenu">☰</button><div><div class="top-title" id="pageTitle">SLXM AI</div><div class="top-subtitle" id="pageSubtitle">Your personal AI workspace</div></div></div>
+<div class="top-actions"><button class="top-icon" id="shortcutsButton" title="Keyboard shortcuts">⌘</button><div class="mode-picker" id="modePicker"><button class="mode-trigger" id="modeTrigger" aria-expanded="false"><span class="mode-icon" id="selectedModeIcon">✦</span><span class="mode-trigger-text"><strong id="selectedModeName">Chat</strong><small id="selectedModeDescription">Everyday AI</small></span><span>⌄</span></button><div class="mode-menu">
+<button class="mode-option active" data-mode="chat"><span class="option-icon">✦</span><span class="option-info"><strong>Chat</strong><small>Everyday AI</small></span><span class="option-check">✓</span></button>
+<button class="mode-option" data-mode="lite"><span class="option-icon">⚡</span><span class="option-info"><strong>Lite</strong><small>Quick responses</small></span><span class="option-check">✓</span></button>
+<button class="mode-option" data-mode="reason"><span class="option-icon">◇</span><span class="option-info"><strong>Reason</strong><small>Detailed thinking</small></span><span class="option-check">✓</span></button>
+<button class="mode-option" data-mode="vision"><span class="option-icon">◉</span><span class="option-info"><strong>Vision</strong><small>Image understanding</small></span><span class="option-check">✓</span></button>
+</div></div><select id="model" class="hidden-model-select"><option value="chat">Chat</option><option value="lite">Lite</option><option value="reason">Reason</option><option value="vision">Vision</option></select></div></header>
+<section class="messages" id="messages"></section>
+<section class="dashboard-page" id="dashboardPage"><div class="dashboard-content"><div class="dashboard-top"><div><h1>Your workspace</h1><p>A calmer space to think, create and get things done.</p></div><span class="dashboard-tag">SLXM AI</span></div><div class="dashboard-hero"><h2>Good to have you here.</h2><p>Pick up where you left off or start something new. Your conversations stay organised in one place.</p><button class="primary-button" id="dashboardNewChat">Start a conversation&nbsp; →</button></div><div class="dashboard-section-title">QUICK ACCESS</div><div class="dashboard-grid">
+<button class="dashboard-card" id="dashChat"><div class="card-icon">✦</div><strong>AI Chat</strong><small>Ask questions and work through ideas.</small></button>
+<button class="dashboard-card" id="dashPrompts"><div class="card-icon">✎</div><strong>Prompt Library</strong><small>Get a head start with useful prompts.</small></button>
+<button class="dashboard-card" id="dashVision"><div class="card-icon">◉</div><strong>Vision AI</strong><small>Upload an image and ask about it.</small></button>
+<button class="dashboard-card" id="dashSettings"><div class="card-icon">⚙</div><strong>Settings</strong><small>Make the workspace feel right.</small></button>
+<button class="dashboard-card" id="dashShortcuts"><div class="card-icon">⌘</div><strong>Shortcuts</strong><small>Move around a little quicker.</small></button>
+</div><div class="dashboard-section-title">RECENT CONVERSATIONS</div><div class="dashboard-recent" id="dashboardRecent"></div></div></section><section class="settings-page" id="settingsPage"><div class="settings-content"><button class="back-chat" id="settingsBack">← Back to chat</button><h1>Settings</h1><p>Adjust the way SLXM AI works for you.</p><div class="settings-section-title">APPEARANCE</div><div class="setting-card">
+<div class="setting-row"><div><strong>Theme</strong><small>Choose your preferred appearance.</small></div><select class="setting-control" id="themeSetting"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+<div class="setting-row"><div><strong>Text size</strong><small>Change the size of chat messages.</small></div><select class="setting-control" id="fontSizeSetting"><option>13px</option><option>15px</option><option>17px</option><option>19px</option></select></div></div>
+<div class="settings-section-title">CHAT PREFERENCES</div><div class="setting-card">
+<div class="setting-row"><div><strong>Default AI mode</strong><small>Mode selected when you open SLXM AI.</small></div><select class="setting-control" id="defaultModeSetting"><option value="chat">Chat</option><option value="lite">Lite</option><option value="reason">Reason</option><option value="vision">Vision</option></select></div>
+<div class="setting-row"><div><strong>Enter to send</strong><small>Otherwise use Ctrl + Enter to send.</small></div><button class="toggle on" id="enterSendSetting" aria-label="Toggle enter to send"></button></div></div>
+<div class="settings-section-title">YOUR DATA</div><div class="setting-card">
+<div class="setting-row"><div><strong>Export current chat</strong><small>Save this conversation as a text file.</small></div><button class="setting-control" id="exportCurrent">Export</button></div>
+<div class="setting-row"><div><strong>Delete all chats</strong><small>Permanently clear your conversation history.</small></div><button class="danger-button" id="deleteAllChats">Delete all</button></div></div>
+<div class="settings-section-title">ABOUT</div><div class="setting-card"><div class="setting-row"><div><strong>SLXM AI</strong><small>Your personal AI workspace.</small></div><small>Version 2.0</small></div></div></div></section>
+<section class="composer-area" id="composerArea"><div class="composer-wrap"><div id="imagePreview"></div><div class="composer"><button class="attach-button" id="attach" title="Attach image">＋</button><textarea id="prompt" rows="1" placeholder="Message SLXM AI..."></textarea><button class="prompt-library-button" id="promptLibraryButton" title="Prompt library">▤</button><button class="send-button" id="send" aria-label="Send message">↑</button></div><div class="disclaimer">SLXM AI can make mistakes. Check important information.</div></div></section>
+</main></div>
+<input type="file" id="imageInput" accept="image/*" hidden>
+<div class="modal" id="authModal"><div class="modal-card"><button class="modal-close" id="closeAuth">×</button><h2 id="authTitle">Welcome back</h2><p id="authDescription">Log in to your SLXM AI account.</p><form id="authForm"><input id="authUsername" placeholder="Username" autocomplete="username"><input id="authEmail" type="email" placeholder="Email address" autocomplete="email" required><input id="authPassword" type="password" placeholder="Password" autocomplete="current-password" required><div id="authError"></div><button class="primary" id="authSubmit" type="submit">Log in</button></form><div class="modal-switch"><span id="switchText">Don't have an account?</span> <button id="switchAuth">Sign up</button></div></div></div>
+<div class="modal" id="promptModal"><div class="modal-card"><button class="modal-close" id="closePrompts">×</button><h2>Prompt library</h2><p>Choose a starting point for your next conversation.</p><div class="prompt-list">
+<button class="prompt-item" data-prompt="Explain a difficult topic to me in simple words."><strong>Learn something</strong><small>Make a complicated topic easier to understand.</small></button>
+<button class="prompt-item" data-prompt="Help me write a clear and professional email."><strong>Write an email</strong><small>Draft a polished message.</small></button>
+<button class="prompt-item" data-prompt="Give me five creative ideas for a small business."><strong>Explore ideas</strong><small>Brainstorm practical possibilities.</small></button>
+<button class="prompt-item" data-prompt="Create a step-by-step plan to help me achieve my goal."><strong>Make a plan</strong><small>Turn a goal into manageable actions.</small></button>
+<button class="prompt-item" data-prompt="Review this text and suggest improvements while keeping my meaning."><strong>Improve my writing</strong><small>Make writing clearer and more natural.</small></button></div></div></div>
+<div class="modal" id="shortcutsModal"><div class="modal-card"><button class="modal-close" id="closeShortcuts">×</button><h2>Keyboard shortcuts</h2><div class="shortcut-list"><span>Search conversations</span><span>Ctrl + K</span><span>New conversation</span><span>Ctrl + Shift + O</span><span>Prompt library</span><span>Ctrl + P</span><span>Show shortcuts</span><span>Ctrl + /</span><span>Send message</span><span>Enter / Ctrl + Enter</span></div></div></div>
 <div class="toast" id="toast"></div>
-
 <script>
-const $=id=>document.getElementById(id);
-const promptBox=$("prompt");
-const sendButton=$("send");
-const messagesBox=$("messages");
-const modelSelect=$("model");
-
-let conversations=[];
-let currentChat=null;
-let currentUser=null;
-let busy=false;
-let attachedImage=null;
-let authMode="login";
-let currentPage="chat";
-let chatFilter="";
-
-let settings={
-  theme:"dark",
-  defaultMode:"chat",
-  enterToSend:true,
-  fontSize:"15px"
-};
-
-function toast(message){
-  const el=$("toast");
-  el.textContent=message;
-  el.style.display="block";
-  clearTimeout(window.slxmToastTimer);
-  window.slxmToastTimer=setTimeout(()=>el.style.display="none",2500);
-}
-
-function scrollChatToBottom(){
-  requestAnimationFrame(()=>messagesBox.scrollTo({
-    top:messagesBox.scrollHeight,
-    behavior:"smooth"
-  }));
-}
-
-function makeId(){
-  return Date.now().toString(36)+Math.random().toString(36).slice(2);
-}
-
-function resizePrompt(){
-  promptBox.style.height="auto";
-  promptBox.style.height=Math.min(promptBox.scrollHeight,180)+"px";
-}
-
-/* SETTINGS */
-function loadSettings(){
-  try{
-    const saved=JSON.parse(localStorage.getItem("slxm-settings-v1")||"{}");
-    settings={...settings,...saved};
-  }catch(e){}
-
-  if(!["dark","light"].includes(settings.theme))settings.theme="dark";
-  if(!["chat","lite","reason","vision"].includes(settings.defaultMode))settings.defaultMode="chat";
-  if(!["13px","15px","17px","19px"].includes(settings.fontSize))settings.fontSize="15px";
-
-  applySettings();
-}
-
-function applySettings(){
-  document.body.classList.toggle("light",settings.theme==="light");
-  document.documentElement.style.setProperty("--font",settings.fontSize);
-  $("themeSetting").value=settings.theme;
-  $("defaultModeSetting").value=settings.defaultMode;
-  $("fontSizeSetting").value=settings.fontSize;
-  $("enterSendSetting").classList.toggle("on",settings.enterToSend);
-}
-
-function saveSettings(){
-  localStorage.setItem("slxm-settings-v1",JSON.stringify(settings));
-}
-
-$("themeSetting").addEventListener("change",e=>{
-  settings.theme=e.target.value;
-  applySettings();
-  saveSettings();
-  toast("Theme updated.");
-});
-
-$("defaultModeSetting").addEventListener("change",e=>{
-  settings.defaultMode=e.target.value;
-  saveSettings();
-  toast("Default AI mode saved.");
-});
-
-$("fontSizeSetting").addEventListener("change",e=>{
-  settings.fontSize=e.target.value;
-  applySettings();
-  saveSettings();
-  toast("Text size updated.");
-});
-
-$("enterSendSetting").addEventListener("click",()=>{
-  settings.enterToSend=!settings.enterToSend;
-  applySettings();
-  saveSettings();
-  toast(settings.enterToSend?"Enter to send enabled.":"Ctrl + Enter to send enabled.");
-});
-
-/* AI MODES */
-const modeDetails={
-  chat:{name:"Chat",description:"Everyday AI",icon:"✦"},
-  lite:{name:"Lite",description:"Quick responses",icon:"⚡"},
-  reason:{name:"Reason",description:"Detailed thinking",icon:"🧠"},
-  vision:{name:"Vision",description:"Image understanding",icon:"👁"}
-};
-
-const modePicker=$("modePicker");
-const modeTrigger=$("modeTrigger");
-
-function closeModeMenu(){
-  modePicker.classList.remove("open");
-  modeTrigger.setAttribute("aria-expanded","false");
-}
-
-function setMode(mode,showToast=false){
-  const d=modeDetails[mode];
-  if(!d)return;
-
-  modelSelect.value=mode;
-  $("selectedModeName").textContent=d.name;
-  $("selectedModeDescription").textContent=d.description;
-  $("selectedModeIcon").textContent=d.icon;
-
-  document.querySelectorAll(".mode-option").forEach(button=>{
-    button.classList.toggle("active",button.dataset.mode===mode);
-  });
-
-  closeModeMenu();
-  if(showToast)toast(d.name+" mode selected.");
-}
-
-modeTrigger.addEventListener("click",()=>{
-  const open=modePicker.classList.toggle("open");
-  modeTrigger.setAttribute("aria-expanded",String(open));
-});
-
-document.querySelectorAll(".mode-option").forEach(button=>{
-  button.addEventListener("click",()=>setMode(button.dataset.mode,true));
-});
-
-document.addEventListener("click",e=>{
-  if(!modePicker.contains(e.target))closeModeMenu();
-});
-
-/* PAGE NAVIGATION */
-const dashboardPage=$("dashboardPage");
-const settingsPage=$("settingsPage");
-const composerArea=$("composerArea");
-
-function showPage(page){
-  currentPage=page;
-
-  messagesBox.style.display=page==="chat"?"flex":"none";
-  dashboardPage.style.display=page==="dashboard"?"block":"none";
-  settingsPage.style.display=page==="settings"?"block":"none";
-  composerArea.style.display=page==="chat"?"block":"none";
-
-  $("pageTitle").textContent=
-    page==="chat"?"SLXM AI":
-    page==="dashboard"?"Dashboard":"Settings";
-
-  $("pageSubtitle").textContent=
-    page==="chat"?"Your personal AI workspace":
-    page==="dashboard"?"Your AI workspace":"Personalise your experience";
-
-  $("sidebar").classList.remove("open");
-  closeModeMenu();
-
-  $("dashboardButton").classList.toggle("active",page==="dashboard");
-  $("settingsButton").classList.toggle("active",page==="settings");
-
-  if(page==="dashboard")renderDashboardRecent();
-}
-
-$("dashboardButton").addEventListener("click",()=>showPage("dashboard"));
-$("settingsButton").addEventListener("click",()=>showPage("settings"));
-$("settingsBack").addEventListener("click",()=>showPage("chat"));
-
-/* CHAT STORAGE */
-function newConversation(){
-  currentChat={
-    id:makeId(),
-    title:"New chat",
-    messages:[],
-    updatedAt:Date.now(),
-    pinned:false
+const $=id=>document.getElementById(id),promptBox=$("prompt"),messagesBox=$("messages"),sendButton=$("send"),modelSelect=$("model");
+let conversations=[],currentChat=null,currentUser=null,busy=false,attachedImage=null,authMode="login",currentPage="chat",chatFilter="";
+let settings={theme:"dark",fontSize:"15px",defaultMode:"chat",enterToSend:true};
+const modeDetails={chat:{name:"Chat",description:"Everyday AI",icon:"✦"},lite:{name:"Lite",description:"Quick responses",icon:"⚡"},reason:{name:"Reason",description:"Detailed thinking",icon:"◇"},vision:{name:"Vision",description:"Image understanding",icon:"◉"}};
+function toast(message){const t=$("toast");t.textContent=message;t.style.display="block";clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.display="none",2400)}
+function makeId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function resizePrompt(){promptBox.style.height="auto";promptBox.style.height=Math.min(promptBox.scrollHeight,170)+"px"}
+function scrollChatToBottom(){messagesBox.scrollTop=messagesBox.scrollHeight}
+function loadSettings(){try{settings={...settings,...JSON.parse(localStorage.getItem("slxm-settings-v1")||"{}")}}catch(e){}if(!["dark","light"].includes(settings.theme))settings.theme="dark";if(!["chat","lite","reason","vision"].includes(settings.defaultMode))settings.defaultMode="chat";if(!["13px","15px","17px","19px"].includes(settings.fontSize))settings.fontSize="15px";applySettings()}
+function applySettings(){document.body.classList.toggle("light",settings.theme==="light");document.documentElement.style.setProperty("--font",settings.fontSize);$("themeSetting").value=settings.theme;$("defaultModeSetting").value=settings.defaultMode;$("fontSizeSetting").value=settings.fontSize;$("enterSendSetting").classList.toggle("on",settings.enterToSend)}
+function saveSettings(){localStorage.setItem("slxm-settings-v1",JSON.stringify(settings))}
+$("themeSetting").addEventListener("change",e=>{settings.theme=e.target.value;applySettings();saveSettings()});
+$("defaultModeSetting").addEventListener("change",e=>{settings.defaultMode=e.target.value;saveSettings()});
+$("fontSizeSetting").addEventListener("change",e=>{settings.fontSize=e.target.value;applySettings();saveSettings()});
+$("enterSendSetting").addEventListener("click",()=>{settings.enterToSend=!settings.enterToSend;applySettings();saveSettings()});
+const modePicker=$("modePicker"),modeTrigger=$("modeTrigger");
+function closeModeMenu(){modePicker.classList.remove("open");modeTrigger.setAttribute("aria-expanded","false")}
+function setMode(mode,notify=false){const d=modeDetails[mode];if(!d)return;modelSelect.value=mode;$("selectedModeName").textContent=d.name;$("selectedModeDescription").textContent=d.description;$("selectedModeIcon").textContent=d.icon;document.querySelectorAll(".mode-option").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));closeModeMenu();if(notify)toast(d.name+" mode selected.")}
+modeTrigger.addEventListener("click",()=>{const open=modePicker.classList.toggle("open");modeTrigger.setAttribute("aria-expanded",String(open))});
+document.querySelectorAll(".mode-option").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode,true)));
+document.addEventListener("click",e=>{if(!modePicker.contains(e.target))closeModeMenu()});
+function showPage(page){currentPage=page;messagesBox.style.display=page==="chat"?"flex":"none";$("dashboardPage").style.display=page==="dashboard"?"block":"none";$("settingsPage").style.display=page==="settings"?"block":"none";$("composerArea").style.display=page==="chat"?"block":"none";$("pageTitle").textContent=page==="chat"?"SLXM AI":page==="dashboard"?"Dashboard":"Settings";$("pageSubtitle").textContent=page==="chat"?"Your personal AI workspace":page==="dashboard"?"Your AI workspace":"Personalise your experience";$("sidebar").classList.remove("open");document.querySelectorAll(".side-button").forEach(b=>b.classList.remove("active"));if(page==="dashboard")$("dashboardButton").classList.add("active");if(page==="settings")$("settingsButton").classList.add("active")}
+$("dashboardButton").onclick=()=>{showPage("dashboard");renderDashboardRecent()};$("settingsButton").onclick=()=>showPage("settings");$("settingsBack").onclick=()=>showPage("chat");
+function newConversation(){currentChat={id:makeId(),title:"New conversation",messages:[],updatedAt:Date.now(),pinned:false};conversations.unshift(currentChat);showPage("chat");renderMessages();renderHistory();persistChats();promptBox.focus()}
+function saveGuestChats(){localStorage.setItem("slxm-guest-chats-v1",JSON.stringify(conversations))}
+async function persistChats(){if(!currentUser){saveGuestChats();return}try{await fetch("/api/chats",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({chats:conversations})})}catch(e){console.warn("Chat save failed",e)}}
+async function loadChats(){if(currentUser){try{const r=await fetch("/api/chats",{credentials:"same-origin"});if(r.ok){const d=await r.json();conversations=Array.isArray(d.chats)?d.chats:[]}}catch(e){conversations=[]}}else{try{conversations=JSON.parse(localStorage.getItem("slxm-guest-chats-v1")||"[]")}catch(e){conversations=[]}}conversations.sort((a,b)=>(b.pinned===true)-(a.pinned===true)||(b.updatedAt||0)-(a.updatedAt||0));currentChat=conversations[0]||null;renderHistory();renderDashboardRecent();renderMessages()}
+function renderHistory(){const box=$("history");box.innerHTML="";const filtered=conversations.filter(c=>(c.title||"New conversation").toLowerCase().includes(chatFilter));if(!filtered.length){const empty=document.createElement("div");empty.className="empty-history";empty.textContent=chatFilter?"No matching chats.":"Your chats will appear here.";box.append(empty);return}filtered.forEach(chat=>{const row=document.createElement("div");row.className="history-row";const b=document.createElement("button");b.className="history-item"+(currentChat?.id===chat.id?" active":"");b.textContent=(chat.pinned?"📌 ":"")+(chat.title||"New conversation");b.onclick=()=>{currentChat=chat;showPage("chat");renderMessages(true);renderHistory()};const actions=document.createElement("div");actions.className="chat-actions";const pin=document.createElement("button");pin.textContent=chat.pinned?"●":"○";pin.title="Pin chat";pin.onclick=async e=>{e.stopPropagation();chat.pinned=!chat.pinned;await persistChats();renderHistory()};const more=document.createElement("button");more.textContent="···";more.title="Chat options";more.onclick=e=>{e.stopPropagation();const choice=prompt("Type rename, export or delete:");if(choice==="rename"){const name=prompt("New chat name:",chat.title);if(name?.trim()){chat.title=name.trim();persistChats();renderHistory()}}else if(choice==="export")exportChat(chat);else if(choice==="delete"){if(confirm("Delete this conversation?")){conversations=conversations.filter(c=>c.id!==chat.id);if(currentChat?.id===chat.id)currentChat=conversations[0]||null;persistChats();renderHistory();renderMessages()}}};actions.append(pin,more);row.append(b,actions);box.append(row)})}
+$("chatSearch").addEventListener("input",e=>{chatFilter=e.target.value.toLowerCase();renderHistory()});
+$("deleteAllChats").onclick=async()=>{if(!confirm("Delete all your conversations? This cannot be undone."))return;conversations=[];currentChat=null;await persistChats();renderHistory();renderDashboardRecent();renderMessages();toast("All chats deleted.")};
+function renderDashboardRecent(){const box=$("dashboardRecent");if(!box)return;box.innerHTML="";const recent=conversations.slice(0,4);if(!recent.length){box.textContent="No conversations yet.";box.style.color="var(--muted)";box.style.fontSize="11px";return}recent.forEach(chat=>{const b=document.createElement("button");b.className="recent-card";const icon=document.createElement("span");icon.textContent="◷";icon.style.color="var(--green)";const info=document.createElement("span"),strong=document.createElement("strong"),small=document.createElement("small");strong.textContent=chat.title||"New conversation";small.textContent=new Date(chat.updatedAt||Date.now()).toLocaleDateString();info.append(strong,small);b.append(icon,info);b.onclick=()=>{currentChat=chat;showPage("chat");renderMessages(true)};box.append(b)})}
+$("dashboardNewChat").onclick=()=>newConversation();$("dashChat").onclick=()=>showPage("chat");$("dashSettings").onclick=()=>showPage("settings");$("dashVision").onclick=()=>{setMode("vision");showPage("chat")};$("dashPrompts").onclick=openPromptLibrary;$("dashShortcuts").onclick=openShortcuts;
+function showWelcome(){messagesBox.innerHTML='<div class="welcome"><div class="welcome-logo">S</div><div class="welcome-kicker">YOUR PERSONAL AI WORKSPACE</div><h1>What can I help you with?</h1><p>Think, create, explore and get things done with SLXM AI.</p><div class="suggestions"><button class="suggestion" data-prompt="Explain a difficult topic in simple terms."><strong>Learn something</strong><small>Make a complex topic easy to understand.</small></button><button class="suggestion" data-prompt="Help me brainstorm some fresh ideas."><strong>Brainstorm ideas</strong><small>Explore possibilities and new angles.</small></button><button class="suggestion" data-prompt="Help me write something clear and professional."><strong>Write something</strong><small>Get a first draft started.</small></button><button class="suggestion" data-prompt="Help me make a practical step-by-step plan."><strong>Make a plan</strong><small>Turn your goal into clear steps.</small></button></div></div>';messagesBox.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{promptBox.value=b.dataset.prompt;resizePrompt();promptBox.focus()})}
+function renderMessages(scroll=false){messagesBox.innerHTML="";if(!currentChat||!currentChat.messages?.length){showWelcome();return}currentChat.messages.forEach((m,i)=>addMessageToScreen(m.role,m.content,i));if(scroll)scrollChatToBottom()}
+function addMessageToScreen(role,content,index){const row=document.createElement("div");row.className="message "+role;const avatar=document.createElement("div");avatar.className="message-avatar";avatar.textContent=role==="user"?"Y":"S";const body=document.createElement("div");body.className="message-content";const name=document.createElement("div");name.className="message-name";name.textContent=role==="user"?"You":"SLXM AI";const text=document.createElement("div");text.className="message-text";text.textContent=content||"";body.append(name,text);if(role==="assistant"){const tools=document.createElement("div");tools.className="message-tools";const copy=document.createElement("button");copy.className="message-tool";copy.textContent="Copy";copy.onclick=async()=>{try{await navigator.clipboard.writeText(content||"");toast("Response copied.")}catch(e){toast("Copy unavailable.")}};tools.append(copy);if(index===currentChat.messages.length-1){const regen=document.createElement("button");regen.className="message-tool";regen.textContent="↻ Regenerate";regen.onclick=regenerateLastResponse;tools.append(regen)}body.append(tools)}row.append(avatar,body);messagesBox.append(row);return text}
+function showTyping(){const row=document.createElement("div");row.className="message";row.id="typing";row.innerHTML='<div class="message-avatar">S</div><div class="message-content"><div class="message-name">SLXM AI</div><div class="typing">Thinking <span class="typing-dots"><i></i><i></i><i></i></span></div></div>';messagesBox.append(row);scrollChatToBottom()}async function requestAI(chat){
+  const payload={
+    messages:chat.messages.map(m=>({role:m.role,content:m.content})),
+    mode:modelSelect.value
   };
 
-  conversations.unshift(currentChat);
-  renderHistory();
-  renderMessages(true);
-  showPage("chat");
-  promptBox.focus();
-}
-
-function saveLocal(){
-  try{
-    localStorage.setItem("slxm-guest-chats-v1",JSON.stringify(conversations));
-  }catch(e){console.warn(e)}
-}
-
-async function saveCloud(){
-  if(!currentUser)return;
-
-  try{
-    const response=await fetch("/api/chats",{
-      method:"PUT",
-      headers:{"Content-Type":"application/json"},
-      credentials:"same-origin",
-      body:JSON.stringify({chats:conversations})
-    });
-
-    if(!response.ok)console.warn("Cloud chat save failed:",await response.text());
-  }catch(e){
-    console.warn("Cloud save failed",e);
-  }
-}
-
-async function persistChats(){
-  saveLocal();
-  await saveCloud();
-}
-
-async function loadChats(){
-  try{
-    if(currentUser){
-      const response=await fetch("/api/chats",{credentials:"same-origin"});
-      if(response.ok){
-        const data=await response.json();
-        conversations=Array.isArray(data.chats)?data.chats:[];
-      }
-    }else{
-      const saved=localStorage.getItem("slxm-guest-chats-v1");
-      conversations=saved?JSON.parse(saved):[];
-    }
-  }catch(e){
-    console.warn("Chat history could not be loaded",e);
-    conversations=[];
-  }
-
-  if(!Array.isArray(conversations))conversations=[];
-
-  conversations.forEach(chat=>{
-    if(typeof chat.pinned!=="boolean")chat.pinned=false;
+  const response=await fetch("/api/chat",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    credentials:"same-origin",
+    body:JSON.stringify(payload)
   });
 
-  conversations.sort((a,b)=>
-    (Number(b.pinned)-Number(a.pinned))||
-    (b.updatedAt||0)-(a.updatedAt||0)
-  );
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||data.message||"Something went wrong.");
 
-  currentChat=conversations[0]||null;
-  renderHistory();
-  renderMessages(true);
+  let answer=data.reply||data.response||data.content||data.message;
+  if(data.choices?.[0]?.message?.content)answer=data.choices[0].message.content;
+  if(typeof answer!=="string")throw new Error("The AI returned an empty response.");
+
+  return answer.replace(/\*/g,"").trim();
 }
 
-/* CHAT HISTORY */
-function renderHistory(){
-  const history=$("history");
-  history.innerHTML="";
-
-  let filtered=conversations.filter(chat=>
-    (chat.title||"New chat").toLowerCase().includes(chatFilter.toLowerCase())
-  );
-
-  filtered.sort((a,b)=>
-    (Number(b.pinned)-Number(a.pinned))||
-    ((b.updatedAt||0)-(a.updatedAt||0))
-  );
-
-  if(!filtered.length){
-    const empty=document.createElement("div");
-    empty.className="empty-history";
-    empty.textContent=chatFilter?"No matching chats.":"Your conversations will appear here.";
-    history.appendChild(empty);
-    return;
-  }
-
-  filtered.forEach(chat=>{
-    const row=document.createElement("div");
-    row.className="history-row";
-
-    const button=document.createElement("button");
-    button.className="history-item"+(currentChat?.id===chat.id?" active":"");
-    button.title=chat.title||"New chat";
-
-    if(chat.pinned){
-      const pinMark=document.createElement("span");
-      pinMark.className="pin-mark";
-      pinMark.textContent="◆";
-      button.appendChild(pinMark);
-    }
-
-    button.appendChild(document.createTextNode(chat.title||"New chat"));
-
-    button.addEventListener("click",()=>{
-      currentChat=chat;
-      showPage("chat");
-      renderMessages(true);
-      renderHistory();
-    });
-
-    const actions=document.createElement("div");
-    actions.className="chat-actions";
-
-    const pin=document.createElement("button");
-    pin.type="button";
-    pin.title=chat.pinned?"Unpin chat":"Pin chat";
-    pin.textContent=chat.pinned?"◆":"◇";
-
-    pin.addEventListener("click",async()=>{
-      chat.pinned=!chat.pinned;
-      chat.updatedAt=Date.now();
-      await persistChats();
-      renderHistory();
-      toast(chat.pinned?"Chat pinned.":"Chat unpinned.");
-    });
-
-    const rename=document.createElement("button");
-    rename.type="button";
-    rename.title="Rename chat";
-    rename.textContent="✎";
-
-    rename.addEventListener("click",async()=>{
-      const name=window.prompt("Enter a new name for this chat:",chat.title||"New chat");
-      if(name===null)return;
-
-      const clean=name.trim();
-      if(!clean){
-        toast("Chat name cannot be empty.");
-        return;
-      }
-
-      chat.title=clean;
-      chat.updatedAt=Date.now();
-      await persistChats();
-      renderHistory();
-      renderDashboardRecent();
-      toast("Chat renamed.");
-    });
-
-    const del=document.createElement("button");
-    del.type="button";
-    del.title="Delete chat";
-    del.textContent="×";
-
-    del.addEventListener("click",async()=>{
-      if(!confirm('Delete "'+(chat.title||"New chat")+'"? This cannot be undone.'))return;
-
-      conversations=conversations.filter(c=>c.id!==chat.id);
-
-      if(currentChat?.id===chat.id){
-        currentChat=conversations[0]||null;
-      }
-
-      await persistChats();
-      renderHistory();
-      renderMessages(true);
-      renderDashboardRecent();
-      toast("Chat deleted.");
-    });
-
-    actions.append(pin,rename,del);
-    row.append(button,actions);
-    history.appendChild(row);
-  });
-}
-
-$("chatSearch").addEventListener("input",e=>{
-  chatFilter=e.target.value.trim();
-  renderHistory();
-});
-
-/* DELETE ALL CHATS */
-async function deleteAllChats(){
-  if(!conversations.length){
-    toast("There are no chats to delete.");
-    return;
-  }
-
-  if(!confirm("Delete ALL your chats? This cannot be undone."))return;
-
-  conversations=[];
-  currentChat=null;
-
-  await persistChats();
-  renderHistory();
-  renderMessages(true);
-  renderDashboardRecent();
-  toast("All chats deleted.");
-}
-
-$("deleteAllChats").addEventListener("click",deleteAllChats);
-
-/* DASHBOARD */
-function renderDashboardRecent(){
-  const area=$("dashboardRecent");
-  area.innerHTML="";
-
-  const recent=conversations.slice(0,6);
-
-  if(!recent.length){
-    const p=document.createElement("p");
-    p.textContent="No conversations yet. Start your first chat!";
-    p.style.color="var(--muted)";
-    p.style.fontSize="12px";
-    area.appendChild(p);
-    return;
-  }
-
-  recent.forEach(chat=>{
-    const button=document.createElement("button");
-    button.className="recent-card";
-
-    const icon=document.createElement("span");
-    icon.textContent=chat.pinned?"◆":"◷";
-    icon.style.color="var(--green)";
-
-    const details=document.createElement("span");
-    const title=document.createElement("strong");
-    title.textContent=chat.title||"New chat";
-
-    const small=document.createElement("small");
-    small.textContent=(chat.messages?.length||0)+" messages";
-
-    details.append(title,small);
-    button.append(icon,details);
-
-    button.addEventListener("click",()=>{
-      currentChat=chat;
-      showPage("chat");
-      renderMessages(true);
-      renderHistory();
-    });
-
-    area.appendChild(button);
-  });
-}
-
-$("dashboardNewChat").addEventListener("click",newConversation);
-$("dashChat").addEventListener("click",()=>showPage("chat"));
-$("dashPrompts").addEventListener("click",openPromptLibrary);
-$("dashSettings").addEventListener("click",()=>showPage("settings"));
-$("dashShortcuts").addEventListener("click",openShortcuts);
-
-$("dashVision").addEventListener("click",()=>{
-  showPage("chat");
-  setMode("vision",false);
-  $("imageInput").click();
-});
-
-/* DISPLAY MESSAGES */
-function renderMessages(shouldScroll=false){
-  messagesBox.innerHTML="";
-
-  if(!currentChat||!currentChat.messages||!currentChat.messages.length){
-    const welcome=document.createElement("div");
-    welcome.className="welcome";
-
-    welcome.innerHTML=`
-      <div class="welcome-logo">S</div>
-      <div class="welcome-kicker">YOUR PERSONAL AI</div>
-      <h1>What can I help with?</h1>
-      <p>Think bigger. Create more. Get things done with SLXM AI.</p>
-      <div class="suggestions">
-        <button class="suggestion" data-prompt="Explain a difficult topic to me in simple words."><strong>📚 Learn something</strong><small>Make complicated topics simple</small></button>
-        <button class="suggestion" data-prompt="Help me write a professional email."><strong>✍️ Write something</strong><small>Emails, letters and documents</small></button>
-        <button class="suggestion" data-prompt="Give me five creative business ideas."><strong>💡 Explore ideas</strong><small>Discover new possibilities</small></button>
-        <button class="suggestion" data-prompt="Create a step-by-step plan to help me achieve my goal."><strong>🚀 Make a plan</strong><small>Turn your goals into actions</small></button>
-      </div>
-    `;
-
-    messagesBox.appendChild(welcome);
-
-    welcome.querySelectorAll("[data-prompt]").forEach(button=>{
-      button.addEventListener("click",()=>{
-        promptBox.value=button.dataset.prompt;
-        promptBox.focus();
-        resizePrompt();
-      });
-    });
-
-    return;
-  }
-
-  currentChat.messages.forEach((message,index)=>{
-    addMessageToScreen(message.role,message.content,index);
-  });
-
-  if(shouldScroll)scrollChatToBottom();
-}
-
-function addMessageToScreen(role,content,index){
-  const row=document.createElement("div");
-  row.className="message "+role;
-
-  const avatar=document.createElement("div");
-  avatar.className="message-avatar";
-  avatar.textContent=role==="user"?"Y":"S";
-
-  const body=document.createElement("div");
-  body.className="message-content";
-
-  const name=document.createElement("div");
-  name.className="message-name";
-  name.textContent=role==="user"?"You":"SLXM AI";
-
-  const text=document.createElement("div");
-  text.className="message-text";
-  text.textContent=content||"";
-
-  body.append(name,text);
-
-  if(role==="assistant"){
-    const tools=document.createElement("div");
-    tools.className="message-tools";
-
-    const copy=document.createElement("button");
-    copy.className="message-tool";
-    copy.textContent="▣ Copy";
-
-    copy.addEventListener("click",async()=>{
-      try{
-        await navigator.clipboard.writeText(content||"");
-        toast("Response copied.");
-      }catch(e){
-        const area=document.createElement("textarea");
-        area.value=content||"";
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand("copy");
-        area.remove();
-        toast("Response copied.");
-      }
-    });
-
-    tools.appendChild(copy);
-
-    const lastAssistant=
-      currentChat?.messages?.[index]?.role==="assistant"&&
-      index===currentChat.messages.length-1;
-
-    if(lastAssistant){
-      const regenerate=document.createElement("button");
-      regenerate.className="message-tool";
-      regenerate.textContent="↻ Regenerate";
-      regenerate.addEventListener("click",regenerateLastResponse);
-      tools.appendChild(regenerate);
-    }
-
-    body.appendChild(tools);
-  }
-
-  row.append(avatar,body);
-  messagesBox.appendChild(row);
-  return text;
-}
-
-function showTyping(){
-  const row=document.createElement("div");
-  row.className="message";
-  row.id="typing";
-
-  row.innerHTML=`
-    <div class="message-avatar">S</div>
-    <div class="message-content">
-      <div class="message-name">SLXM AI</div>
-      <div class="typing">Thinking <span class="typing-dots"><i></i><i></i><i></i></span></div>
-    </div>
-  `;
-
-  messagesBox.appendChild(row);
-  scrollChatToBottom();
-}
-
-/* SEND REQUEST TO SERVER */
-async function requestAI(chat){
+async function sendMessage(){
   if(busy)return;
+  const value=promptBox.value.trim();
+  if(!value&&!attachedImage)return;
+
+  if(!currentChat)newConversation();
+
+  let message=value;
+  if(attachedImage)message+=(message?"\n\n":"")+"[Attached image: "+attachedImage.name+"]";
+
+  currentChat.messages.push({role:"user",content:message});
+  if(currentChat.title==="New conversation"){
+    currentChat.title=value.slice(0,45)||"Image conversation";
+  }
+
+  currentChat.updatedAt=Date.now();
+  promptBox.value="";
+  resizePrompt();
+
+  const imageToSend=attachedImage;
+  attachedImage=null;
+  $("imagePreview").style.display="none";
+  $("imagePreview").innerHTML="";
+
+  renderMessages(true);
+  renderHistory();
+  renderDashboardRecent();
+  await persistChats();
 
   busy=true;
   sendButton.disabled=true;
   showTyping();
 
   try{
-    const payload={
-      messages:chat.messages.map(message=>({
-        role:message.role,
-        content:message.content,
-        ...(message.image?{image:message.image}:{})
-      })),
-      mode:modelSelect.value
-    };
-
-    const response=await fetch("/api/chat",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      credentials:"same-origin",
-      body:JSON.stringify(payload)
-    });
-
-    const data=await response.json().catch(()=>({}));
-
-    if(!response.ok){
-      throw new Error(data.error||data.message||"Server error ("+response.status+")");
+    const chatForRequest={...currentChat,messages:[...currentChat.messages]};
+    if(imageToSend){
+      chatForRequest.messages[chatForRequest.messages.length-1].content=
+        message+"\n\nImage data: "+imageToSend.data;
     }
 
-    const reply=
-      data.message?.content||
-      data.reply||
-      data.content||
-      data.choices?.[0]?.message?.content;
-
-    if(!reply){
-      throw new Error("The server returned an empty reply. Check server-new.js.");
+    const answer=await requestAI(chatForRequest);
+    currentChat.messages.push({role:"assistant",content:answer.replace(/\*/g,"")});
+    currentChat.updatedAt=Date.now();
+    if(currentChat.messages.length===2){
+      currentChat.title=value.slice(0,45)||"New conversation";
     }
-
-    chat.messages.push({role:"assistant",content:String(reply)});
-    chat.updatedAt=Date.now();
-
-    $("typing")?.remove();
-
-    if(currentChat?.id===chat.id){
-      renderMessages(true);
-    }
-
-    await persistChats();
-    renderHistory();
-    renderDashboardRecent();
-
   }catch(error){
-    $("typing")?.remove();
-
-    if(currentChat?.id===chat.id){
-      addMessageToScreen("assistant","Sorry, something went wrong: "+error.message);
-      scrollChatToBottom();
-    }
-
-    console.error(error);
-
+    currentChat.messages.push({
+      role:"assistant",
+      content:"I couldn't complete that request. "+(error.message||"Please try again.")
+    });
   }finally{
     busy=false;
     sendButton.disabled=false;
+    renderMessages(true);
+    renderHistory();
+    renderDashboardRecent();
+    await persistChats();
     promptBox.focus();
   }
 }
 
-/* SEND MESSAGE */
-async function sendMessage(){
-  const text=promptBox.value.trim();
-
-  if((!text&&!attachedImage)||busy)return;
-
-  if(!currentChat)newConversation();
-
-  const chatAtStart=currentChat;
-
-  const userMessage={
-    role:"user",
-    content:text||(attachedImage?"Please describe this image.":"")
-  };
-
-  if(attachedImage)userMessage.image=attachedImage;
-
-  chatAtStart.messages.push(userMessage);
-
-  if(chatAtStart.messages.length===1){
-    chatAtStart.title=text.slice(0,38)||"Image conversation";
-  }
-
-  chatAtStart.updatedAt=Date.now();
-
-  promptBox.value="";
-  resizePrompt();
-  clearImage();
-
-  renderMessages(true);
-  await persistChats();
-  renderHistory();
-  renderDashboardRecent();
-
-  await requestAI(chatAtStart);
-}
-
-/* REGENERATE RESPONSE */
 async function regenerateLastResponse(){
-  if(busy||!currentChat||!currentChat.messages.length)return;
-
-  const last=currentChat.messages[currentChat.messages.length-1];
-
-  if(last.role!=="assistant"){
-    toast("There is no response to regenerate.");
-    return;
+  if(busy||!currentChat||currentChat.messages.length<2)return;
+  if(currentChat.messages[currentChat.messages.length-1].role==="assistant"){
+    currentChat.messages.pop();
   }
 
-  currentChat.messages.pop();
-  await persistChats();
-  renderMessages(true);
-  await requestAI(currentChat);
+  busy=true;
+  sendButton.disabled=true;
+  showTyping();
+
+  try{
+    const answer=await requestAI(currentChat);
+    currentChat.messages.push({role:"assistant",content:answer.replace(/\*/g,"")});
+  }catch(error){
+    currentChat.messages.push({role:"assistant",content:"I couldn't regenerate that response. "+error.message});
+  }finally{
+    busy=false;
+    sendButton.disabled=false;
+    renderMessages(true);
+    await persistChats();
+  }
 }
 
-/* IMAGE UPLOAD */
-function clearImage(){
-  attachedImage=null;
-  $("imageInput").value="";
-  $("imagePreview").style.display="none";
-  $("imagePreview").innerHTML="";
-}
+sendButton.addEventListener("click",sendMessage);
+
+promptBox.addEventListener("input",resizePrompt);
+
+promptBox.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey){
+    if(settings.enterToSend){
+      e.preventDefault();
+      sendMessage();
+    }else if(e.ctrlKey){
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+});
 
 $("attach").addEventListener("click",()=>$("imageInput").click());
 
-$("imageInput").addEventListener("change",event=>{
-  const file=event.target.files[0];
+$("imageInput").addEventListener("change",e=>{
+  const file=e.target.files[0];
   if(!file)return;
 
   if(!file.type.startsWith("image/")){
-    toast("Please select an image.");
-    event.target.value="";
+    toast("Please choose an image.");
     return;
   }
 
   if(file.size>5*1024*1024){
-    toast("Image must be smaller than 5MB.");
-    event.target.value="";
+    toast("Images must be smaller than 5MB.");
+    e.target.value="";
     return;
   }
 
   const reader=new FileReader();
-
   reader.onload=()=>{
-    attachedImage=reader.result;
-    $("imagePreview").innerHTML="";
+    attachedImage={
+      name:file.name,
+      data:reader.result
+    };
+
+    const preview=$("imagePreview");
+    preview.innerHTML="";
+    preview.style.display="flex";
 
     const img=document.createElement("img");
-    img.src=attachedImage;
+    img.src=reader.result;
 
     const label=document.createElement("span");
     label.textContent=file.name;
     label.style.fontSize="10px";
-    label.style.color="var(--muted)";
 
     const remove=document.createElement("button");
-    remove.textContent="Remove";
-    remove.onclick=clearImage;
+    remove.textContent="×";
+    remove.className="message-tool";
+    remove.onclick=()=>{
+      attachedImage=null;
+      preview.innerHTML="";
+      preview.style.display="none";
+      $("imageInput").value="";
+    };
 
-    $("imagePreview").append(img,label,remove);
-    $("imagePreview").style.display="flex";
+    preview.append(img,label,remove);
+    toast("Image attached.");
   };
 
   reader.readAsDataURL(file);
 });
 
-/* PROMPT LIBRARY */
 function openPromptLibrary(){
   $("promptModal").classList.add("show");
 }
@@ -1818,152 +285,132 @@ function closePromptLibrary(){
   $("promptModal").classList.remove("show");
 }
 
-$("promptLibraryButton").addEventListener("click",openPromptLibrary);
-$("closePrompts").addEventListener("click",closePromptLibrary);
-
-$("promptModal").addEventListener("click",e=>{
-  if(e.target===$("promptModal"))closePromptLibrary();
-});
+$("promptLibraryButton").onclick=openPromptLibrary;
+$("closePrompts").onclick=closePromptLibrary;
 
 document.querySelectorAll(".prompt-item").forEach(button=>{
   button.addEventListener("click",()=>{
     promptBox.value=button.dataset.prompt;
     resizePrompt();
-    promptBox.focus();
     closePromptLibrary();
-    showPage("chat");
+    promptBox.focus();
   });
 });
 
-/* EXPORT CHAT */
-function exportChat(chat){
-  if(!chat||!chat.messages?.length){
+function exportChat(chat=currentChat){
+  if(!chat){
     toast("There is no conversation to export.");
     return;
   }
 
-  const lines=[
-    "SLXM AI - "+(chat.title||"Conversation"),
-    "Exported: "+new Date().toLocaleString(),
-    "",
-    ...chat.messages.map(message=>
-      (message.role==="user"?"YOU":"SLXM AI")+":\n"+(message.content||"")+"\n"
-    )
-  ];
+  const content=(chat.messages||[]).map(m=>
+    (m.role==="user"?"You":"SLXM AI")+"\n"+(m.content||"")
+  ).join("\n\n");
 
-  const blob=new Blob([lines.join("\n")],{
-    type:"text/plain;charset=utf-8"
-  });
-
+  const blob=new Blob([content],{type:"text/plain"});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
-
   a.href=url;
-  a.download=(chat.title||"slxm-chat").replace(/[^a-z0-9-_]/gi,"_")+".txt";
-
-  document.body.appendChild(a);
+  a.download=(chat.title||"slxm-chat").replace(/[^a-z0-9-_]/gi,"-")+".txt";
   a.click();
-  a.remove();
   URL.revokeObjectURL(url);
-
-  toast("Chat exported.");
 }
 
-$("exportCurrent").addEventListener("click",()=>exportChat(currentChat));
+$("exportCurrent").onclick=()=>exportChat();
 
-/* INPUT EVENTS */
-sendButton.addEventListener("click",sendMessage);
-promptBox.addEventListener("input",resizePrompt);
+$("shortcutsButton").onclick=()=>openShortcuts();
+$("dashShortcuts").onclick=()=>openShortcuts();
 
-promptBox.addEventListener("keydown",e=>{
-  if(e.key==="Enter"&&!e.shiftKey&&settings.enterToSend){
-    e.preventDefault();
-    sendMessage();
-  }
-
-  if(e.key==="Enter"&&e.ctrlKey&&!settings.enterToSend){
-    e.preventDefault();
-    sendMessage();
-  }
-});
-
-$("newChat").addEventListener("click",()=>{
-  showPage("chat");
-  newConversation();
-});
-
-$("mobileMenu").addEventListener("click",()=>{
-  $("sidebar").classList.toggle("open");
-});
-
-/* KEYBOARD SHORTCUTS */
 function openShortcuts(){
   $("shortcutsModal").classList.add("show");
 }
 
-$("shortcutsButton").addEventListener("click",openShortcuts);
+$("closeShortcuts").onclick=()=>$("shortcutsModal").classList.remove("show");
 
-$("closeShortcuts").addEventListener("click",()=>{
-  $("shortcutsModal").classList.remove("show");
-});
+$("mobileMenu").onclick=()=>$("sidebar").classList.toggle("open");
 
-$("shortcutsModal").addEventListener("click",e=>{
-  if(e.target===$("shortcutsModal")){
-    $("shortcutsModal").classList.remove("show");
-  }
-});
+$("newChat").onclick=newConversation;
 
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){
-    closeModeMenu();
-    $("promptModal").classList.remove("show");
-    $("shortcutsModal").classList.remove("show");
-    $("authModal").classList.remove("show");
-    $("sidebar").classList.remove("open");
-  }
-
-  if(e.ctrlKey&&e.key.toLowerCase()==="k"){
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
     e.preventDefault();
-    showPage("chat");
     $("chatSearch").focus();
   }
 
-  if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==="o"){
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==="o"){
     e.preventDefault();
-    showPage("chat");
     newConversation();
   }
 
-  if(e.ctrlKey&&e.key.toLowerCase()==="p"){
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="p"){
     e.preventDefault();
     openPromptLibrary();
   }
 
-  if(e.ctrlKey&&e.key==="/"){
+  if((e.ctrlKey||e.metaKey)&&e.key==="/"){
     e.preventDefault();
     openShortcuts();
   }
+
+  if(e.key==="Escape"){
+    closeModeMenu();
+    closePromptLibrary();
+    $("shortcutsModal").classList.remove("show");
+    $("authModal").classList.remove("show");
+  }
 });
 
-/* ACCOUNT AND LOGIN */
+function openAuth(mode="login"){
+  authMode=mode;
+  $("authTitle").textContent=mode==="login"?"Welcome back":"Create your account";
+  $("authDescription").textContent=mode==="login"?"Log in to your SLXM AI account.":"Create an account to access your conversations.";
+  $("authSubmit").textContent=mode==="login"?"Log in":"Create account";
+  $("authPassword").autocomplete=mode==="login"?"current-password":"new-password";
+  $("authUsername").style.display=mode==="signup"?"block":"none";
+  $("authUsername").required=mode==="signup";
+  $("switchText").textContent=mode==="login"?"Don't have an account?":"Already have an account?";
+  $("switchAuth").textContent=mode==="login"?"Sign up":"Log in";
+  $("authError").textContent="";
+  $("authModal").classList.add("show");
+}
+
+$("authButton").onclick=()=>{
+  if(currentUser)logout();
+  else openAuth("login");
+};
+
+$("closeAuth").onclick=()=>$("authModal").classList.remove("show");
+
+$("switchAuth").onclick=()=>{
+  openAuth(authMode==="login"?"signup":"login");
+};
+
 async function checkAccount(){
   try{
     const response=await fetch("/api/me",{credentials:"same-origin"});
+    if(!response.ok)throw new Error("Not signed in");
     const data=await response.json();
-    currentUser=data.user||null;
-  }catch(e){
+
+    currentUser=data.user||data;
+    if(currentUser&&currentUser.email){
+      updateAccountDisplay();
+      await loadChats();
+      return;
+    }
+  }catch(error){
     currentUser=null;
   }
 
-  updateAccountUI();
+  updateAccountDisplay();
   await loadChats();
 }
 
-function updateAccountUI(){
+function updateAccountDisplay(){
   if(currentUser){
-    $("username").textContent=currentUser.username||currentUser.email||"Account";
-    $("accountStatus").textContent="Signed in";
-    $("avatar").textContent=(currentUser.username||"S")[0].toUpperCase();
+    const name=currentUser.username||currentUser.name||currentUser.email||"User";
+    $("username").textContent=name;
+    $("accountStatus").textContent=currentUser.email||"Signed in";
+    $("avatar").textContent=name.charAt(0).toUpperCase();
     $("authButton").textContent="Log out";
   }else{
     $("username").textContent="Guest";
@@ -1973,116 +420,71 @@ function updateAccountUI(){
   }
 }
 
-function openAuth(mode){
-  authMode=mode;
-  $("authModal").classList.add("show");
+$("authForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+
+  const email=$("authEmail").value.trim();
+  const password=$("authPassword").value;
+  const username=$("authUsername").value.trim();
+
   $("authError").textContent="";
-
-  const signup=mode==="signup";
-
-  $("authTitle").textContent=signup?"Create your account":"Welcome back";
-  $("authDescription").textContent=signup?"Join SLXM AI.":"Log in to your SLXM AI account.";
-
-  $("authUsername").style.display=signup?"block":"none";
-  $("authUsername").required=signup;
-
-  $("authPassword").autocomplete=signup?"new-password":"current-password";
-  $("authSubmit").textContent=signup?"Create account":"Log in";
-
-  $("switchText").textContent=signup?"Already have an account?":"Don't have an account?";
-  $("switchAuth").textContent=signup?"Log in":"Sign up";
-}
-
-$("authButton").addEventListener("click",async()=>{
-  if(currentUser){
-    try{
-      const response=await fetch("/api/logout",{
-        method:"POST",
-        credentials:"same-origin"
-      });
-
-      if(!response.ok)throw new Error("Logout failed");
-
-      currentUser=null;
-      updateAccountUI();
-      conversations=[];
-      currentChat=null;
-      await loadChats();
-      toast("Logged out.");
-
-    }catch(e){
-      toast("Could not log out.");
-    }
-  }else{
-    openAuth("login");
-  }
-});
-
-$("switchAuth").addEventListener("click",()=>{
-  openAuth(authMode==="login"?"signup":"login");
-});
-
-$("closeAuth").addEventListener("click",()=>{
-  $("authModal").classList.remove("show");
-});
-
-$("authModal").addEventListener("click",e=>{
-  if(e.target===$("authModal")){
-    $("authModal").classList.remove("show");
-  }
-});
-
-$("authForm").addEventListener("submit",async event=>{
-  event.preventDefault();
-  $("authError").textContent="";
-
-  const signup=authMode==="signup";
-
-  const payload={
-    email:$("authEmail").value.trim(),
-    password:$("authPassword").value
-  };
-
-  if(signup){
-    payload.username=$("authUsername").value.trim();
-  }
-
   $("authSubmit").disabled=true;
   $("authSubmit").textContent="Please wait...";
 
   try{
-    const response=await fetch(signup?"/api/signup":"/api/login",{
+    const endpoint=authMode==="signup"?"/api/signup":"/api/login";
+
+    const response=await fetch(endpoint,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       credentials:"same-origin",
-      body:JSON.stringify(payload)
+      body:JSON.stringify({
+        email,
+        password,
+        username
+      })
     });
 
-    const data=await response.json().catch(()=>({}));
+    const data=await response.json();
 
     if(!response.ok){
       throw new Error(data.error||data.message||"Authentication failed.");
     }
 
-    currentUser=data.user||null;
-
+    currentUser=data.user||data;
     $("authModal").classList.remove("show");
-    updateAccountUI();
-
+    $("authForm").reset();
+    updateAccountDisplay();
     await loadChats();
-
-    toast(signup?"Account created!":"Welcome back!");
-
+    toast(authMode==="signup"?"Account created successfully.":"Welcome back.");
   }catch(error){
-    $("authError").textContent=error.message;
-
+    $("authError").textContent=error.message||"Something went wrong.";
   }finally{
     $("authSubmit").disabled=false;
-    $("authSubmit").textContent=signup?"Create account":"Log in";
+    $("authSubmit").textContent=authMode==="signup"?"Create account":"Log in";
   }
 });
 
-/* START SLXM AI */
+async function logout(){
+  try{
+    await fetch("/api/logout",{
+      method:"POST",
+      credentials:"same-origin"
+    });
+  }catch(error){
+    console.warn("Logout request failed",error);
+  }
+
+  currentUser=null;
+  conversations=[];
+  currentChat=null;
+  updateAccountDisplay();
+  await loadChats();
+  toast("You have logged out.");
+}
+
+$("dashPrompts").onclick=openPromptLibrary;
+
 loadSettings();
 setMode(settings.defaultMode,false);
 checkAccount();
