@@ -1,3 +1,4 @@
+
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -8,15 +9,76 @@ const HOST = process.env.HOST || "0.0.0.0";
 const ROOT = __dirname;
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY || "";
+
+// ======================================================
+// SLXM AI MODELS
+// ======================================================
 
 const MODELS = {
   chat: "openai/gpt-oss-120b",
   lite: "openai/gpt-oss-20b",
   reason: "openai/gpt-oss-120b",
-  vision: "meta-llama/llama-4-scout-17b-16e-instruct"
+  vision: "qwen/qwen3.8-27b"
 };
+
+// ======================================================
+// OWN DATABASE - NO SUPABASE
+// ======================================================
+
+const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, "data");
+const DB_FILE = path.join(DATA_DIR, "slxm-database.json");
+
+let database = {
+  users: [],
+  sessions: [],
+  chats: []
+};
+
+let saveQueue = Promise.resolve();
+
+async function loadDatabase() {
+  await fs.promises.mkdir(DATA_DIR, { recursive: true });
+
+  try {
+    const raw = await fs.promises.readFile(DB_FILE, "utf8");
+    const loaded = JSON.parse(raw);
+
+    database = {
+      users: Array.isArray(loaded.users) ? loaded.users : [],
+      sessions: Array.isArray(loaded.sessions) ? loaded.sessions : [],
+      chats: Array.isArray(loaded.chats) ? loaded.chats : []
+    };
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      throw error;
+    }
+
+    await saveDatabase();
+  }
+
+  console.log("SLXM database loaded.");
+  console.log("Accounts:", database.users.length);
+}
+
+function saveDatabase() {
+  const snapshot = JSON.stringify(database, null, 2);
+
+  saveQueue = saveQueue.then(async () => {
+    await fs.promises.mkdir(DATA_DIR, { recursive: true });
+
+    const temporaryFile = DB_FILE + ".tmp";
+
+    await fs.promises.writeFile(
+      temporaryFile,
+      snapshot,
+      "utf8"
+    );
+
+    await fs.promises.rename(temporaryFile, DB_FILE);
+  });
+
+  return saveQueue;
+}
 
 // ======================================================
 // CUSTOM PERSON ANSWERS
@@ -25,7 +87,7 @@ const MODELS = {
 const CUSTOM_PERSON_FACTS = {
   azad: "Azad is a twink.",
 
-  kayden: "Kayden is Saaim's friend.",
+  kayden: "Kayden is Saa im's friend.",
   samuel: "Samuel is Saaim's friend.",
   pragathin: "Pragathin is Saaim's friend.",
 
@@ -62,50 +124,6 @@ function getCustomPersonReply(message) {
   }
 
   return null;
-}
-
-// ======================================================
-// SUPABASE
-// ======================================================
-
-async function supabase(table, options = {}) {
-  if (!SUPABASE_URL || !SUPABASE_KEY) {
-    throw new Error("Supabase environment variables are missing.");
-  }
-
-  const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/${table}`,
-    {
-      ...options,
-      headers: {
-        apikey: SUPABASE_KEY,
-        "Content-Type": "application/json",
-        ...options.headers
-      }
-    }
-  );
-
-  const responseText = await response.text();
-
-  let data = null;
-
-  try {
-    data = responseText ? JSON.parse(responseText) : null;
-  } catch {
-    data = responseText;
-  }
-
-  if (!response.ok) {
-    console.error("Supabase error:", data);
-
-    throw new Error(
-      data?.message ||
-      data?.hint ||
-      "Supabase database request failed."
-    );
-  }
-
-  return data;
 }
 
 // ======================================================
@@ -179,16 +197,22 @@ function getCookies(req) {
   return result;
 }
 
-function makeCookie(token) {
+function makeCookie(token, req) {
   const secure =
-    process.env.NODE_ENV === "production" ? "; Secure" : "";
+    process.env.NODE_ENV === "production" ||
+    req.headers["x-forwarded-proto"] === "https"
+      ? "; Secure"
+      : "";
 
   return `slxm_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${secure}`;
 }
 
-function clearCookie() {
+function clearCookie(req) {
   const secure =
-    process.env.NODE_ENV === "production" ? "; Secure" : "";
+    process.env.NODE_ENV === "production" ||
+    req.headers["x-forwarded-proto"] === "https"
+      ? "; Secure"
+      : "";
 
   return `slxm_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
 }
@@ -245,27 +269,24 @@ function publicUser(user) {
 // LOGIN SESSIONS
 // ======================================================
 
-async function makeSession(user, res) {
+async function makeSession(user, res, req) {
   const token = crypto.randomBytes(32).toString("hex");
+
   const tokenHash = hashToken(token);
 
   const expiresAt = new Date(
     Date.now() + 30 * 24 * 60 * 60 * 1000
   ).toISOString();
 
-  await supabase("slxm_sessions", {
-    method: "POST",
-    headers: {
-      Prefer: "return=minimal"
-    },
-    body: JSON.stringify({
-      token_hash: tokenHash,
-      user_id: user.id,
-      expires_at: expiresAt
-    })
+  database.sessions.push({
+    token_hash: tokenHash,
+    user_id: user.id,
+    expires_at: expiresAt
   });
 
-  res.setHeader("Set-Cookie", makeCookie(token));
+  await saveDatabase();
+
+  res.setHeader("Set-Cookie", makeCookie(token, req));
 }
 
 async function getUser(req) {
@@ -275,28 +296,33 @@ async function getUser(req) {
 
   const tokenHash = hashToken(token);
 
-  const sessions = await supabase(
-    `slxm_sessions?select=user_id,expires_at&token_hash=eq.${encodeURIComponent(tokenHash)}&limit=1`
+  const session = database.sessions.find(
+    item => item.token_hash === tokenHash
   );
-
-  const session = sessions?.[0];
 
   if (!session) return null;
 
   if (new Date(session.expires_at).getTime() < Date.now()) {
-    await supabase(
-      `slxm_sessions?token_hash=eq.${encodeURIComponent(tokenHash)}`,
-      { method: "DELETE" }
+    database.sessions = database.sessions.filter(
+      item => item.token_hash !== tokenHash
     );
+
+    await saveDatabase();
 
     return null;
   }
 
-  const users = await supabase(
-    `slxm_users?select=id,username,email&id=eq.${encodeURIComponent(session.user_id)}&limit=1`
-  );
+  return database.users.find(
+    user => user.id === session.user_id
+  ) || null;
+}
 
-  return users?.[0] || null;
+// ======================================================
+// CLEAN ASSISTANT REPLIES
+// ======================================================
+
+function cleanAssistantReply(value) {
+  return String(value || "").replace(/\*/g, "").trim();
 }
 
 // ======================================================
@@ -307,21 +333,24 @@ function makeGroqMessages(messages, mode) {
   const customFacts = Object.values(CUSTOM_PERSON_FACTS).join(" ");
 
   let systemPrompt =
-    "You are SLXM AI, an assistant created by Saaim Saroar. " +
+    "You are SLXM AI, an advanced personal AI assistant created by Saaim Saroar. " +
     "Your name is SLXM AI. " +
     "Never claim to be Llama, Ollama, Groq or another AI model. " +
-    "Be helpful, friendly, clear, accurate and natural. " +
+    "Be intelligent, helpful, friendly, accurate and natural. " +
+    "Give useful answers and explain difficult subjects clearly. " +
+    "Be particularly strong at reasoning, mathematics, coding and problem solving. " +
     "Never use the asterisk character in any response. " +
-    "Do not use Markdown bold, italics, or asterisk bullets. " +
+    "Never use Markdown bold, italics or asterisk bullets. " +
     "Use plain text and hyphen bullets if needed. " +
-    "When asked about the following people, use these user-provided descriptions: " +
+    "When asked about the following people, use these descriptions: " +
     customFacts + " " +
     "The correct spelling of the creator's name is Saaim.";
 
   if (mode === "reason") {
     systemPrompt +=
-      " Think carefully before answering. " +
-      "Give clear, well-structured answers. " +
+      " Carefully analyse complicated problems before answering. " +
+      "Check your answer for mistakes. " +
+      "Give clear, well-structured conclusions. " +
       "Do not reveal private chain-of-thought.";
   }
 
@@ -363,11 +392,6 @@ function makeGroqMessages(messages, mode) {
   return converted;
 }
 
-// Remove asterisks from every assistant reply so the character is never shown.
-function cleanAssistantReply(value) {
-  return String(value || "").replace(/\*/g, "").trim();
-}
-
 // ======================================================
 // API ROUTES
 // ======================================================
@@ -402,11 +426,11 @@ async function api(req, res, pathname) {
         });
       }
 
-      const existing = await supabase(
-        `slxm_users?select=id&email=eq.${encodeURIComponent(email)}&limit=1`
+      const existing = database.users.find(
+        user => user.email === email
       );
 
-      if (existing?.length) {
+      if (existing) {
         return send(res, 409, {
           error: "An account with that email already exists. Try logging in."
         });
@@ -414,26 +438,20 @@ async function api(req, res, pathname) {
 
       const credentials = await hashPassword(password);
 
-      const created = await supabase("slxm_users", {
-        method: "POST",
-        headers: {
-          Prefer: "return=representation"
-        },
-        body: JSON.stringify({
-          username,
-          email,
-          password_hash: credentials.hash,
-          password_salt: credentials.salt
-        })
-      });
+      const user = {
+        id: crypto.randomUUID(),
+        username,
+        email,
+        password_hash: credentials.hash,
+        password_salt: credentials.salt,
+        created_at: new Date().toISOString()
+      };
 
-      const user = created?.[0];
+      database.users.push(user);
 
-      if (!user) {
-        throw new Error("Could not create your account.");
-      }
+      await saveDatabase();
 
-      await makeSession(user, res);
+      await makeSession(user, res, req);
 
       return send(res, 201, {
         user: publicUser(user)
@@ -448,11 +466,9 @@ async function api(req, res, pathname) {
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
 
-      const users = await supabase(
-        `slxm_users?select=id,username,email,password_hash,password_salt&email=eq.${encodeURIComponent(email)}&limit=1`
+      const user = database.users.find(
+        item => item.email === email
       );
-
-      const user = users?.[0];
 
       if (
         !user ||
@@ -464,7 +480,7 @@ async function api(req, res, pathname) {
         });
       }
 
-      await makeSession(user, res);
+      await makeSession(user, res, req);
 
       return send(res, 200, {
         user: publicUser(user)
@@ -477,14 +493,17 @@ async function api(req, res, pathname) {
       const token = getCookies(req).slxm_session;
 
       if (token) {
-        await supabase(
-          `slxm_sessions?token_hash=eq.${encodeURIComponent(hashToken(token))}`,
-          { method: "DELETE" }
+        const tokenHash = hashToken(token);
+
+        database.sessions = database.sessions.filter(
+          session => session.token_hash !== tokenHash
         );
+
+        await saveDatabase();
       }
 
       return send(res, 200, { ok: true }, {
-        "Set-Cookie": clearCookie()
+        "Set-Cookie": clearCookie(req)
       });
     }
 
@@ -509,12 +528,12 @@ async function api(req, res, pathname) {
         });
       }
 
-      const rows = await supabase(
-        `slxm_chats?select=chats&user_id=eq.${encodeURIComponent(user.id)}&limit=1`
+      const record = database.chats.find(
+        item => item.user_id === user.id
       );
 
       return send(res, 200, {
-        chats: rows?.[0]?.chats || []
+        chats: record?.chats || []
       });
     }
 
@@ -535,17 +554,22 @@ async function api(req, res, pathname) {
         ? body.chats.slice(0, 100)
         : [];
 
-      await supabase("slxm_chats?on_conflict=user_id", {
-        method: "POST",
-        headers: {
-          Prefer: "resolution=merge-duplicates,return=minimal"
-        },
-        body: JSON.stringify({
+      const existing = database.chats.find(
+        item => item.user_id === user.id
+      );
+
+      if (existing) {
+        existing.chats = chats;
+        existing.updated_at = new Date().toISOString();
+      } else {
+        database.chats.push({
           user_id: user.id,
           chats,
           updated_at: new Date().toISOString()
-        })
-      });
+        });
+      }
+
+      await saveDatabase();
 
       return send(res, 200, { ok: true });
     }
@@ -569,15 +593,20 @@ async function api(req, res, pathname) {
         });
       }
 
-      // Fixed person answers are returned immediately.
-      // These do not use Groq API credits.
-
       const latestUserMessage = [...messages]
         .reverse()
         .find(message => message && message.role === "user");
 
+      if (!latestUserMessage) {
+        return send(res, 400, {
+          error: "Write a message first."
+        });
+      }
+
+      // CUSTOM PERSON ANSWERS
+
       const customReply = getCustomPersonReply(
-        latestUserMessage?.content
+        latestUserMessage.content
       );
 
       if (customReply) {
@@ -585,6 +614,8 @@ async function api(req, res, pathname) {
           reply: cleanAssistantReply(customReply)
         });
       }
+
+      // GROQ API KEY
 
       const apiKey = process.env.GROQ_API_KEY;
 
@@ -636,7 +667,7 @@ async function api(req, res, pathname) {
         console.error("Groq connection error:", error);
 
         return send(res, 503, {
-          error: "SLXM could not connect to Groq. Check your internet connection."
+          error: "SLXM could not connect to Groq. Please try again."
         });
       }
 
@@ -691,6 +722,7 @@ const mimeTypes = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon"
 };
@@ -761,16 +793,26 @@ const server = http.createServer(async (req, res) => {
 // START SLXM AI
 // ======================================================
 
-server.listen(PORT, HOST, () => {
-  console.log("--------------------------------------");
-  console.log(" SLXM AI server is running!");
-  console.log(` Port: ${PORT}`);
-  console.log(" AI provider: Groq");
-  console.log(` Main model: ${MODELS.chat}`);
+async function startServer() {
+  await loadDatabase();
 
-  console.log(
-    ` Supabase: ${SUPABASE_URL && SUPABASE_KEY ? "Configured" : "NOT CONFIGURED"}`
-  );
+  server.listen(PORT, HOST, () => {
+    console.log("--------------------------------------");
+    console.log(" SLXM AI server is running!");
+    console.log(` Port: ${PORT}`);
+    console.log(" AI provider: Groq");
+    console.log(` Main model: ${MODELS.chat}`);
+    console.log(` Lite model: ${MODELS.lite}`);
+    console.log(` Reason model: ${MODELS.reason}`);
+    console.log(` Vision model: ${MODELS.vision}`);
+    console.log(" Account system: OWN DATABASE");
+    console.log(" Supabase: REMOVED");
+    console.log(" Video generation: REMOVED");
+    console.log("--------------------------------------");
+  });
+}
 
-  console.log("--------------------------------------");
+startServer().catch(error => {
+  console.error("Could not start SLXM AI:", error);
+  process.exit(1);
 });
